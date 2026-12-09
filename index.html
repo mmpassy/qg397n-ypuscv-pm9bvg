@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ma Journée</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#3D2C4E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ma Journée">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="hello" id="hello"></div>
+    <div class="date" id="topdate"></div>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="breatheBtn" aria-label="Respirer">🫧</button>
+    <button class="icon-btn" id="settingsBtn" aria-label="Réglages">⚙︎</button>
+  </div>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="today"><span>☀️</span>Aujourd'hui</button>
+  <button data-tab="todo"><span>📝</span>To-do</button>
+  <button data-tab="reminders"><span>🔔</span>Rappels</button>
+  <button data-tab="health"><span>🩺</span>Santé</button>
+  <button data-tab="ebook"><span>📖</span>Ebook</button>
+</nav>
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grip"></div>
+    <div id="sheet"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="contenus.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
