@@ -134,7 +134,7 @@ ACTIONS.ics = el => exportICS(el.dataset.id);
 
 /* ---------- Bienvenue (première ouverture sans lien perso) ---------- */
 function welcome() {
-  openSheet(`<form><h2>Bienvenue</h2><p class="muted">Une chose à la fois. Des vérités utiles. Jamais de « retard ».</p>
+  openSheet(`<form><h2>Bienvenue</h2><p class="muted">Une chose à la fois. Des vérités utiles. Jamais de culpabilité.</p>
     <label class="field"><span>Ton prénom</span><input name="name" required autocomplete="given-name"></label>
     ${sheetActions('', 'Commencer')}</form>`, fd => { state.profile.name = fd.get('name').trim(); state.settings.welcomed = true; save(); render(); });
 }

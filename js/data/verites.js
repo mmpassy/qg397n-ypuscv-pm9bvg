@@ -3,11 +3,11 @@
    Dures sur les actions et les schémas, jamais sur la personne. */
 const TRUTHS = {
   perfectionnisme: [
-    ['Tu ne perfectionnes pas. Tu retardes le moment d\'être jugée.', 'Le volume bat la qualité au début : 10 versions publiées t\'apprennent plus qu\'une parfaite.', 'Publie la version actuelle, telle quelle.'],
+    ['Tu ne perfectionnes pas. Tu repousses le moment d\'être jugée.', 'Le volume bat la qualité au début : 10 versions publiées t\'apprennent plus qu\'une parfaite.', 'Publie la version actuelle, telle quelle.'],
     ['« Encore un ajustement » est devenu ta façon polie de dire non.', 'Fixe un critère « assez bien » avant de commencer, puis arrête-toi dessus.', 'Écris en une ligne ce que « assez bien » veut dire pour cette tâche.'],
     ['Personne n\'achète ce qui n\'existe que dans ta tête.', 'Ce qui est livré imparfait rapporte. Ce qui est parfait et caché coûte.', 'Envoie ou publie une chose terminée à 80 %.'],
     ['Tu réécris le même script depuis des jours. Le script n\'est pas le problème.', 'Une prise filmée vaut dix scripts relus.', 'Filme une prise, sans relire le script avant.'],
-    ['La perfection te protège du regard, pas de l\'échec.', 'L\'échec rapide en public coûte moins cher que le succès retardé.', 'Choisis la tâche que tu peaufines depuis le plus longtemps et déclare-la finie.'],
+    ['La perfection te protège du regard, pas de l\'échec.', 'L\'échec rapide en public coûte moins cher que le succès repoussé.', 'Choisis la tâche que tu peaufines depuis le plus longtemps et déclare-la finie.'],
     ['Tu attends de te sentir prête. Ce sentiment arrive après l\'action, pas avant.', 'L\'action crée la confiance, pas l\'inverse.', 'Lance le minuteur 10 min sur la tâche que tu repousses.'],
     ['Tu compares ton brouillon au résultat final des autres.', 'Compare-toi à ta version d\'il y a 30 jours, c\'est la seule mesure utile.', 'Note une chose que tu fais mieux qu\'il y a un mois.'],
     ['Améliorer ce que personne n\'a encore vu, c\'est polir une vitrine fermée.', 'Ouvre la vitrine d\'abord. Améliore avec les retours.', 'Montre ton travail à une personne aujourd\'hui.'],
