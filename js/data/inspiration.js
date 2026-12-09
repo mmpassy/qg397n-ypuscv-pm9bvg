@@ -81,7 +81,7 @@ const NEURO = [
   ['Écrire librement sur ses émotions 15 à 20 minutes, quelques jours de suite, a des effets positifs modestes mais réels sur le bien-être.', 'Pennebaker, écriture expressive'],
   ['Penser à ses valeurs importantes active le circuit de la récompense et rend plus ouverte aux conseils et aux changements.', 'Cascio et al., 2016'],
   ['Huit semaines de pratique de la pleine conscience ont été associées à des changements mesurables dans des zones liées à l\'attention et aux émotions.', 'Hölzel et al., 2011'],
-  ['Chez beaucoup de personnes avec un TDAH, l\'intérêt, la nouveauté et le défi motivent plus que l\'importance d\'une tâche. Rendre une tâche plus ludique est une vraie stratégie.', 'Observations cliniques sur le TDAH'],
+  ['Chez beaucoup de personnes, l\'intérêt, la nouveauté et le défi motivent plus que l\'importance d\'une tâche. Rendre une tâche plus ludique est une vraie stratégie.', 'Recherches sur la motivation et la dopamine'],
   ['Le cerveau anticipe souvent une tâche désagréable comme plus pénible qu\'elle ne l\'est. Une fois commencée, l\'inconfort diminue en général.', 'Lyons & Beilock, 2012'],
   ['Respirer lentement, autour de 6 respirations par minute, est associé à un état plus calme du cœur et du système nerveux.', 'Recherche sur la respiration lente'],
 ];

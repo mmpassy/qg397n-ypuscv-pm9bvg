@@ -4,46 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma Journée</title>
-<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#3D2C4E">
+<meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Ma Journée">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header class="top">
-  <div>
-    <div class="hello" id="hello"></div>
-    <div class="date" id="topdate"></div>
-  </div>
-  <div class="top-actions">
-    <button class="icon-btn" id="breatheBtn" aria-label="Respirer">🫧</button>
-    <button class="icon-btn" id="settingsBtn" aria-label="Réglages">⚙︎</button>
-  </div>
-</header>
-<main id="view"></main>
-<nav class="tabs" id="tabs">
-  <button data-tab="today"><span>☀️</span>Aujourd'hui</button>
-  <button data-tab="todo"><span>📝</span>To-do</button>
-  <button data-tab="reminders"><span>🔔</span>Rappels</button>
-  <button data-tab="health"><span>🩺</span>Santé</button>
-  <button data-tab="ebook"><span>📖</span>Ebook</button>
-</nav>
-<div class="sheet-wrap" id="sheetWrap" hidden>
-  <div class="sheet-bg" data-close></div>
-  <div class="sheet" role="dialog" aria-modal="true">
-    <div class="sheet-grip"></div>
-    <div id="sheet"></div>
-  </div>
+<nav id="nav" class="nav" aria-label="Navigation"></nav>
+<main id="main" class="main"></main>
+<button id="fab" class="fab" data-act="stuck">Je bloque</button>
+<div id="sheetWrap" class="sheet-wrap hidden">
+  <div class="sheet-bg" data-act="close"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 </div>
-<div class="toast" id="toast" hidden></div>
-<script src="contenus.js"></script>
-<script src="app.js"></script>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/astro.js"></script>
+<script src="js/data/inspiration.js"></script>
+<script src="js/data/verites.js"></script>
+<script src="js/data/extras.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+<script src="js/views/today.js"></script>
+<script src="js/views/planning.js"></script>
+<script src="js/views/goals.js"></script>
+<script src="js/views/content.js"></script>
+<script src="js/views/more.js"></script>
 </body>
 </html>

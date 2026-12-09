@@ -1,6 +1,30 @@
-const CACHE = 'ma-journee-v5';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'contenus.js', 'manifest.webmanifest',
-  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'ma-journee-v6';
+const FILES = [
+  './',
+  'index.html',
+  'css/app.css',
+  'manifest.webmanifest',
+  'robots.txt',
+  'fonts/cormorant-garamond-latin-500-normal.woff2',
+  'fonts/cormorant-garamond-latin-600-normal.woff2',
+  'fonts/cormorant-garamond-latin-500-italic.woff2',
+  'js/util.js',
+  'js/store.js',
+  'js/astro.js',
+  'js/data/inspiration.js',
+  'js/data/verites.js',
+  'js/data/extras.js',
+  'js/ui.js',
+  'js/engine.js',
+  'js/app.js',
+  'js/views/today.js',
+  'js/views/planning.js',
+  'js/views/goals.js',
+  'js/views/content.js',
+  'js/views/more.js',
+  'icons/icon-180.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
