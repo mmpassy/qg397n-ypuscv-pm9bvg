@@ -18,10 +18,48 @@ function render() {
   $('#nav').innerHTML = `<div class="nav-brand">Ma Journée</div>` + TABS.map(t =>
     `<button class="nav-item ${ui.tab === t.id ? 'on' : ''}" data-act="tab" data-id="${t.id}" aria-label="${t.label}"><span class="ico">${t.ico}</span><span>${t.label}</span></button>`).join('');
   const view = VIEWS[ui.tab] || VIEWS.today;
-  $('#main').innerHTML = (ui.tab !== 'today' ? nowBar() : '') + view();
+  navSync();
+  let html = view();
+  // bouton retour : partout où l'on peut revenir en arrière (sauf si la page a déjà le sien)
+  if (navDepth > 0 && !html.includes('data-act="back"')) html = `<button class="btn btn-quiet back-btn" data-act="back" style="margin-left:-12px">‹ Retour</button>` + html;
+  $('#main').innerHTML = (ui.tab !== 'today' ? nowBar() : '') + html;
   $('#fab').classList.toggle('hidden', !!ui.hideFab);
   if (Timer.run) Timer.loop();
 }
+
+/* ---------- Historique : retour arrière (bouton, geste, touche Retour du navigateur) ----------
+   Chaque « page » (onglet + sous-page + segment + jour affiché) devient une entrée d'historique. */
+const NAV_KEYS = ['tab', 'sub', 'planSeg', 'contentSeg'];
+let navDepth = 0, navRestoring = false, navCurrent = null;
+const navSnap = () => Object.fromEntries(NAV_KEYS.map(k => [k, state.ui[k] ?? null]));
+const navKey = o => JSON.stringify(NAV_KEYS.map(k => o[k] ?? null));
+function navSync() {
+  if (navRestoring) return;
+  const cur = history.state;
+  if (!cur || !cur.nav) { navCurrent = { nav: navSnap(), depth: 0 }; history.replaceState(navCurrent, ''); navDepth = 0; return; }
+  navDepth = cur.depth || 0;
+  if (navKey(cur.nav) === navKey(navSnap())) return;
+  navDepth++; navCurrent = { nav: navSnap(), depth: navDepth };
+  history.pushState(navCurrent, '');
+}
+window.addEventListener('popstate', e => {
+  // un retour avec une fiche ouverte ferme d'abord la fiche
+  if (!$('#sheetWrap').classList.contains('hidden')) { closeSheet(); if (navCurrent) history.pushState(navCurrent, ''); return; }
+  const st = e.state; if (!st || !st.nav) return;
+  navRestoring = true; navDepth = st.depth || 0; navCurrent = st;
+  Object.assign(state.ui, st.nav); save(); render(); scrollTo(0, 0);
+  navRestoring = false;
+});
+// geste : glisser depuis le bord gauche vers la droite = retour
+(() => {
+  let x0 = null, y0 = 0;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX < 28 ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 === null) return; const t = e.changedTouches[0];
+    if (t.clientX - x0 > 70 && Math.abs(t.clientY - y0) < 60) { if (!$('#sheetWrap').classList.contains('hidden')) closeSheet(); else if (navDepth > 0) history.back(); }
+    x0 = null;
+  }, { passive: true });
+})();
 
 /* Mini-bandeau « Maintenant » (toutes les pages sauf Aujourd'hui) */
 function nowBar() {
@@ -34,7 +72,7 @@ function nowBar() {
 Object.assign(ACTIONS, {
   tab(el) { state.ui.tab = el.dataset.id; state.ui.sub = null; save(); render(); scrollTo(0, 0); },
   sub(el) { state.ui.sub = el.dataset.id || null; save(); render(); scrollTo(0, 0); },
-  back() { state.ui.sub = null; save(); render(); scrollTo(0, 0); },
+  back() { if (navDepth > 0) history.back(); else { state.ui.sub = null; save(); render(); scrollTo(0, 0); } },
   close() { closeSheet(); },
   breathe() { openBreath(); },
 });
