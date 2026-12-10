@@ -1,4 +1,4 @@
-const CACHE = 'ma-journee-v16';
+const CACHE = 'ma-journee-v17';
 const FILES = [
   './',
   'index.html',
@@ -25,6 +25,7 @@ const FILES = [
   'js/views/journal.js',
   'js/views/history.js',
   'js/views/todo.js',
+  'js/views/daynote.js',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png'];

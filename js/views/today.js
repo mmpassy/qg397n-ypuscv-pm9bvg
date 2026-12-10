@@ -100,6 +100,7 @@ function closingCard(ds) {
     <h2 class="card-title">${score}/5 priorités${held ? ` · ${held} % des blocs tenus` : ''}</h2>
     <p class="muted">${score >= 4 ? 'Journée solide. Tu peux être fière.' : score >= 2 ? 'Tu as avancé. Le reste se replace demain, sans drame.' : 'Journée légère. Demain repart à zéro, en douceur.'}</p>
     ${left.length ? `<div class="stack">${left.map(p => `<div class="item">${UI.check(false, 'prioDone', p.id, p.color)}<div class="what"><b>${esc(d.prio[p.id].title)}</b>${d.prio[p.id].why?.length || d.prio[p.id].note ? `<span class="small muted">📝 ${esc([...(d.prio[p.id].why || []), d.prio[p.id].note].filter(Boolean).join(' · '))}</span>` : UI.pill(p.id)}</div>${UI.btn('Pourquoi ?', 'prioSheet', 'quiet', `data-id="${p.id}" style="min-height:40px; padding:0 10px; font-size:13px"`)}</div>`).join('')}</div>` : ''}
+    ${UI.btn(hasNote(d.journal) ? '📝 Ma note de la journée ✓' : '📝 Écrire ma note de la journée', 'dnOpen', 'secondary', `data-id="${ds}" style="width:100%; margin-top:16px"`)}
     ${d.closed ? `<p class="small muted" style="margin-top:16px">Demain est prêt. Écrans off, tu as bien travaillé.</p>` : UI.btn('Préparer demain', 'prepTomorrow', 'primary', 'style="width:100%; margin-top:16px"')}
   </section>`;
 }
@@ -123,6 +124,8 @@ VIEWS.today = () => {
   const score = prioScore(ds);
   h += `<section class="card"><div class="row between" style="margin-bottom:12px"><h2 class="card-title" style="margin:0">Mes 5 priorités</h2><span class="num muted">${score}/5</span></div>
     <div class="prio-row">${PILLARS.map(p => { const pr = d.prio[p.id]; return `<button class="prio ${pr?.done ? 'done' : ''}" style="--c:${p.color}" data-act="prioSheet" data-id="${p.id}"><span class="dot"><span>${pr?.done ? '✓' : goal(pr?.goal).emoji}</span></span>${p.short}</button>`; }).join('')}</div></section>`;
+
+  h += dayNoteCard(ds);
 
   // Vérité du jour
   const { cat, t } = truthOfDay(ds), sig = detectPatterns(ds)[0];
