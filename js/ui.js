@@ -24,7 +24,8 @@ const UI = {
 /* ---------- Feuille du bas (toutes les saisies) ---------- */
 let sheetOnSave = null, sheetOnClose = null;
 function openSheet(html, onSave, onClose) {
-  $('#sheet').innerHTML = `<div class="grip"></div>${html}`;
+  $('#sheet').innerHTML = `<div class="sheet-top"><div class="grip"></div><button type="button" class="sheet-x" data-act="close" aria-label="Fermer">✕</button></div>${html}`;
+  $('#sheet').scrollTop = 0; $('#sheet').style.transform = '';
   $('#sheetWrap').classList.remove('hidden');
   sheetOnSave = onSave; sheetOnClose = onClose;
   const f = $('#sheet form');
@@ -83,3 +84,27 @@ const Timer = {
     }, 1000);
   },
 };
+
+/* Fermer une fiche : glisser vers le bas (depuis le haut de la fiche), touche Échap sur Mac */
+(() => {
+  let y0 = null, dy = 0, sh = null;
+  document.addEventListener('touchstart', e => {
+    sh = e.target.closest?.('#sheet'); if (!sh) return;
+    const onTop = e.target.closest('.sheet-top');
+    y0 = (onTop || sh.scrollTop <= 0) ? e.touches[0].clientY : null; dy = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (y0 === null || !sh) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0 && (sh.scrollTop <= 0 || e.target.closest('.sheet-top'))) { sh.style.transition = 'none'; sh.style.transform = `translateX(-50%) translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }
+    else if (dy < 0) { y0 = null; sh.style.transform = ''; }
+  }, { passive: false });
+  document.addEventListener('touchend', () => {
+    if (y0 === null || !sh) return;
+    sh.style.transition = '';
+    if (dy > 90) { sh.style.transform = `translateX(-50%) translateY(100%)`; setTimeout(() => { closeSheet(); sh.style.transform = ''; }, 180); }
+    else sh.style.transform = '';
+    y0 = null; dy = 0;
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheetWrap').classList.contains('hidden')) closeSheet(); });
+})();
