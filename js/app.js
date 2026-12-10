@@ -9,7 +9,7 @@ const TABS = [
   { id: 'content', label: 'Contenu', ico: '▶︎' },
   { id: 'more', label: 'Plus', ico: '⋯' },
 ];
-const APP_VERSION = '12';  // à augmenter à chaque mise à jour, comme version.txt
+const APP_VERSION = '13';  // à augmenter à chaque mise à jour, comme version.txt
 const VIEWS = {};      // chaque fichier de vue s'enregistre ici : VIEWS.today = () => html
 const ACTIONS = {};    // data-act="nom" → ACTIONS.nom(el, event)
 
@@ -191,6 +191,8 @@ async function boot() {
   }
   if (state.timer) { Timer.run = state.timer; }
   render(); checkDue();
+  { const last = localStorage.getItem('maJournee.lastVer'); localStorage.setItem('maJournee.lastVer', APP_VERSION);
+    if (last && last !== APP_VERSION && sessionStorage.getItem('majDone') !== APP_VERSION) setTimeout(() => toast('Appli mise à jour ✨ Tes données sont intactes.'), 700); }
   if (sessionStorage.getItem('majDone') === APP_VERSION) { sessionStorage.removeItem('majDone'); setTimeout(() => toast('Appli mise à jour ✨ Tes données sont intactes.'), 700); }
   if (!state.settings.welcomed) setTimeout(welcome, 300);
   else if (back) setTimeout(() => toast(`${plural(back, 'tâche')} ${back > 1 ? 'reviennent' : 'revient'} tranquillement dans tes objectifs.`), 800);
