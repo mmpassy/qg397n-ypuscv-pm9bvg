@@ -97,10 +97,12 @@ function weekReport() {
   const tasksDone = state.tasks.filter(t => t.done && t.doneAt >= ws && t.doneAt < addDays(ws, 7));
   const pats = {}; for (const ds of days) for (const p of detectPatterns(ds)) pats[p.cat] = (pats[p.cat] || 0) + 1;
   const topPat = Object.entries(pats).sort((a, b) => b[1] - a[1])[0];
+  const whyNot = {}; for (const ds of days) for (const p of Object.values(state.days[ds]?.prio || {})) if (!p.done) for (const r of p.why || []) whyNot[r] = (whyNot[r] || 0) + 1;
+  const topWhy = Object.entries(whyNot).sort((a, b) => b[1] - a[1]).slice(0, 2);
   const pushed = state.tasks.filter(t => (t.postponed || 0) >= 2).sort((a, b) => b.postponed - a.postponed)[0];
   const sleeps = days.map(ds => state.days[ds]).filter(d => d?.sleepH);
   const est = state.tasks.filter(t => t.actual && t.est && t.doneAt >= ws);
-  return { ws, days, byPillar, byGoal, held, total, prio, unused, unusedSlot: Object.entries(unusedSlots).sort((a, b) => b[1] - a[1])[0], tasksDone, topPat, pushed,
+  return { topWhy, ws, days, byPillar, byGoal, held, total, prio, unused, unusedSlot: Object.entries(unusedSlots).sort((a, b) => b[1] - a[1])[0], tasksDone, topPat, pushed,
     sleepAvg: sleeps.length ? sleeps.reduce((s, d) => s + d.sleepH, 0) / sleeps.length : null,
     bedAvg: sleeps.filter(d => d.sleepBed).length ? m2hm(Math.round(sleeps.filter(d => d.sleepBed).reduce((s, d) => s + ((hm2m(d.sleepBed) + 720) % 1440), 0) / sleeps.filter(d => d.sleepBed).length) - 720) : null,
     estGap: est.length ? Math.round(est.reduce((s, t) => s + t.actual / t.est, 0) / est.length * 100) : null };
@@ -113,7 +115,7 @@ MORE_VIEWS.revue = () => {
   const sky = [...Array(7)].map((_, k) => skyOf(addDays(r.ws, 7 + k))).find(s => ['Nouvelle lune', 'Pleine lune'].includes(s.phase[0]));
   const screens = [
     ['Ce qui a avancé', `<p class="kpi">${r.prio} priorités</p><p class="muted">${r.tasksDone.length} tâches faites · ${r.total ? Math.round(r.held / r.total * 100) : 0} % des blocs tenus.</p>`],
-    ['La vérité de la semaine', r.topPat ? `<p>${esc(TRUTHS[r.topPat[0]][0][0])}</p><p class="small muted">Schéma le plus fréquent : ${r.topPat[0]}.${r.pushed ? ` Tâche la plus repoussée : « ${esc(r.pushed.title)} » (${r.pushed.postponed} fois).` : ''}</p>` : '<p>Pas de schéma frein détecté cette semaine. Continue exactement comme ça.</p>'],
+    ['La vérité de la semaine', (r.topPat ? `<p>${esc(TRUTHS[r.topPat[0]][0][0])}</p><p class="small muted">Schéma le plus fréquent : ${r.topPat[0]}.${r.pushed ? ` Tâche la plus repoussée : « ${esc(r.pushed.title)} » (${r.pushed.postponed} fois).` : ''}</p>` : '<p>Pas de schéma frein détecté cette semaine. Continue exactement comme ça.</p>') + (r.topWhy.length ? `<p class="small">Ce que tu as noté le plus quand ce n'était pas fait : <b>${r.topWhy.map(([w, n]) => `${esc(w)} (${n})`).join(', ')}</b>.</p>` : '')],
     ['Heures investies', `${PILLARS.map(p => `<div style="margin-bottom:12px"><div class="row between small"><span>${p.emoji} ${p.name}</span><span class="num muted">${fmtDur(r.byPillar[p.id] || 0)}</span></div>${UI.gauge((r.byPillar[p.id] || 0) / maxP * 100, p.color)}</div>`).join('')}<p class="small muted">Temps disponible non utilisé : ${fmtDur(r.unused)}${r.unusedSlot ? `, surtout vers ${r.unusedSlot[0]}` : ''}.${r.estGap ? ` Tes tâches ont pris ${r.estGap} % du temps estimé.` : ''}</p>`],
     ['Le temps vs l\'importance', `<p>Le plus de temps : <b>${topGoal ? esc(goal(topGoal[0]).name) : '—'}</b>${topGoal ? ` (${fmtDur(topGoal[1])})` : ''}.</p><p>Le plus important : <b>${esc(goal(order[0] || 'emploi').name)}</b>.</p><p class="small muted">${topGoal && topGoal[0] !== order[0] ? 'Écart à corriger la semaine prochaine.' : 'Aligné. Bravo.'}</p>`],
     ['Réseaux', `<p class="kpi">${state.content.videos.filter(v => v.stage === 'publiee' && (v.pubAt || '') >= r.ws).length} vidéos</p><label class="field"><span>Quelle vidéo a le mieux marché ?</span><input data-rev="best" value="${esc(rev.best)}"></label><label class="field"><span>Pourquoi, selon toi ? (refais-en 2 dans ce style)</span><input data-rev="why" value="${esc(rev.why)}"></label>`],

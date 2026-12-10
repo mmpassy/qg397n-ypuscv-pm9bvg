@@ -99,7 +99,7 @@ function closingCard(ds) {
     <div class="card-kicker">Clôture</div>
     <h2 class="card-title">${score}/5 priorités${held ? ` · ${held} % des blocs tenus` : ''}</h2>
     <p class="muted">${score >= 4 ? 'Journée solide. Tu peux être fière.' : score >= 2 ? 'Tu as avancé. Le reste se replace demain, sans drame.' : 'Journée légère. Demain repart à zéro, en douceur.'}</p>
-    ${left.length ? `<div class="stack">${left.map(p => `<div class="item">${UI.check(false, 'prioDone', p.id, p.color)}<div class="what"><b>${esc(d.prio[p.id].title)}</b>${UI.pill(p.id)}</div></div>`).join('')}</div>` : ''}
+    ${left.length ? `<div class="stack">${left.map(p => `<div class="item">${UI.check(false, 'prioDone', p.id, p.color)}<div class="what"><b>${esc(d.prio[p.id].title)}</b>${d.prio[p.id].why?.length || d.prio[p.id].note ? `<span class="small muted">📝 ${esc([...(d.prio[p.id].why || []), d.prio[p.id].note].filter(Boolean).join(' · '))}</span>` : UI.pill(p.id)}</div>${UI.btn('Pourquoi ?', 'prioSheet', 'quiet', `data-id="${p.id}" style="min-height:40px; padding:0 10px; font-size:13px"`)}</div>`).join('')}</div>` : ''}
     ${d.closed ? `<p class="small muted" style="margin-top:16px">Demain est prêt. Écrans off, tu as bien travaillé.</p>` : UI.btn('Préparer demain', 'prepTomorrow', 'primary', 'style="width:100%; margin-top:16px"')}
   </section>`;
 }
@@ -221,11 +221,13 @@ function prioSheet(pid) {
   const mini = d.low ? `<p class="small muted">Version minuscule : 2 minutes suffisent aujourd'hui.</p>` : '';
   openSheet(`<div class="card-kicker">${p.emoji} ${p.name}</div><h2>${esc(pr.title)}</h2>
     <p class="muted small">${g.emoji} ${esc(g.name)}</p>${mini}
+    ${prioJournal(pid)}
     <div class="stack" style="margin-top:16px">
       ${UI.btn(pr.done ? 'Annuler ✓' : 'Fait ✓', 'prioDoneSheet', 'primary', `data-id="${pid}" style="width:100%"`)}
       ${UI.btn('Je lance 10 min', 'prioLaunch', 'secondary', `data-id="${pid}" style="width:100%"`)}
       ${UI.btn('Échanger l\'objectif', 'prioSwap', 'quiet', `data-id="${pid}" style="width:100%"`)}
-    </div>`);
+    </div>
+    ${noteBox('prio', pid, pr)}`);
 }
 Object.assign(ACTIONS, {
   prioDoneSheet(el) { const pid = el.dataset.id; setPriorityDone(today(), pid, !day(today()).prio[pid].done); closeSheet(); celebrate(); render(); },

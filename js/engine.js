@@ -130,7 +130,16 @@ function rebuildDay(dateStr) {
 }
 
 /* ---------- Les 5 priorités : une par pilier, l'objectif tourne selon les rythmes et l'oubli ---------- */
-function doneCount(gid, from, to) { return state.tasks.filter(t => t.goal === gid && t.done && t.doneAt >= from && t.doneAt < to).length + prioDoneCount(gid, from, to); }
+function doneCount(gid, from, to) {
+  const linked = new Set(); for (const d of Object.values(state.days)) for (const p of Object.values(d.prio || {})) if (p.taskId && p.done) linked.add(p.taskId);
+  const tasks = state.tasks.filter(t => t.goal === gid && t.done && t.doneAt >= from && t.doneAt < to && !linked.has(t.id)).length;
+  // par jour : la priorité faite compte 1, mais si tu as noté plus (ex. 3 candidatures), c'est ce chiffre qui compte
+  const perDay = {};
+  for (const [ds, d] of Object.entries(state.days)) if (ds >= from && ds < to) for (const p of Object.values(d.prio || {})) if (p.goal === gid && p.done && !p.fromTask) perDay[ds] = Math.max(perDay[ds] || 0, 1);
+  const logs = {}; for (const l of state.logs || []) if (l.goal === gid && l.date >= from && l.date < to) logs[l.date] = (logs[l.date] || 0) + (l.qty || 1);
+  for (const [ds, q] of Object.entries(logs)) perDay[ds] = Math.max(perDay[ds] || 0, q);
+  return tasks + Object.values(perDay).reduce((s, n) => s + n, 0);
+}
 function prioDoneCount(gid, from, to) {
   let n = 0; for (const [ds, d] of Object.entries(state.days)) if (ds >= from && ds < to) for (const p of Object.values(d.prio || {})) if (p.goal === gid && p.done && !p.fromTask) n++;
   return n;

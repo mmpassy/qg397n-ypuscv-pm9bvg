@@ -23,7 +23,7 @@ function metricValue(key, scope = 'month') {
   if (def[3] === 'last') { const all = (state.metrics || []).filter(m => m.k === key).sort((a, b) => a.d.localeCompare(b.d)); return all.length ? all[all.length - 1].v : null; }
   let v = rows.reduce((s, m) => s + m.v, 0);
   if (key === 'videos') v += state.content.videos.filter(x => x.stage === 'publiee' && (x.pubAt || '') >= from).length;
-  if (key === 'candidatures') v += state.tasks.filter(t => t.goal === 'emploi' && t.done && t.doneAt >= from).length;
+  if (key === 'candidatures') v += (state.logs || []).filter(l => l.goal === 'emploi' && l.date >= from).length || state.tasks.filter(t => t.goal === 'emploi' && t.done && t.doneAt >= from).length;
   if (key === 'seances') v += state.tasks.filter(t => t.goal === 'sport' && t.done && t.doneAt >= from).length + Object.entries(state.days).filter(([ds, d]) => ds >= from && d.prio?.p4?.goal === 'sport' && d.prio.p4.done).length;
   return v;
 }
@@ -51,6 +51,7 @@ function goalPage(gid) {
   let h = `<button class="btn btn-quiet" data-act="back" style="margin-left:-12px">‹ Objectifs</button>`;
   h += UI.pageHead(`${g.emoji} ${esc(g.name)}`, `${p.name}${g.target ? ` · rythme ${g.target}/semaine` : ''}`, `<button class="icon-btn" data-act="goalSheet" data-id="${gid}" aria-label="Modifier">✎</button>`);
   if (g.target) h += UI.card({ body: `<div class="small muted" style="margin-bottom:8px">Cette semaine : ${s.week}/${g.target}</div>${UI.gauge(s.week / g.target * 100, p.color, Math.min(100, Math.round(s.week / g.target * 100)) + ' %')}<p class="small" style="margin:8px 0 0">${s.week >= g.target ? 'Rythme atteint. Solide.' : s.week ? 'Ça avance. Une action de plus aujourd\'hui ?' : 'Une seule petite action suffit pour lancer la semaine.'}</p>` });
+  h += journalCard(gid);
   const open = state.tasks.filter(t => t.goal === gid && !t.done), done = state.tasks.filter(t => t.goal === gid && t.done).slice(-8).reverse();
   h += UI.card({ title: 'À faire', body: (open.length ? open.map(t => taskRow(t)).join('') : UI.empty('Rien ici. Ajoute un premier petit pas.')) + `<div style="margin-top:8px">${UI.btn('Ajouter', 'taskNewGoal', 'primary', `data-id="${gid}" style="width:100%"`)}</div>` });
   if (SUGGEST[gid]) h += UI.fold({ id: `sugg-${gid}`, open: !open.length, title: 'Idées de petits pas', body: `<div class="opts">${SUGGEST[gid].map(x => `<button class="chip" data-act="suggestAdd" data-id="${gid}" data-t="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>` });
@@ -60,7 +61,7 @@ function goalPage(gid) {
 function taskRow(t) {
   const c = pillar(goal(t.goal).pillar).color;
   const when = t.date ? ` · ${relDay(t.date)}${t.time ? ' ' + t.time : ''}` : '';
-  return `<div class="item ${t.done ? 'done' : ''}">${UI.check(t.done, 'taskToggle', t.id, c)}<div class="what" data-act="taskEdit" data-id="${t.id}" role="button"><b>${esc(t.title)}</b><span class="small muted">${t.est || 15} min → prévois ${Math.round((t.est || 15) * ADHD_FACTOR)}${when}${t.steps?.length ? ` · ${t.steps.filter(s => s.d).length}/${t.steps.length} étapes` : ''}</span></div>${!t.done && t.date !== today() ? UI.btn('Aujourd\'hui', 'taskToday', 'secondary', `data-id="${t.id}" style="min-height:40px; padding:0 12px; font-size:13px"`) : ''}</div>`;
+  return `<div class="item ${t.done ? 'done' : ''}">${UI.check(t.done, 'taskToggle', t.id, c)}<div class="what" data-act="taskEdit" data-id="${t.id}" role="button"><b>${esc(t.title)}</b><span class="small muted">${t.est || 15} min → prévois ${Math.round((t.est || 15) * ADHD_FACTOR)}${when}${t.steps?.length ? ` · ${t.steps.filter(s => s.d).length}/${t.steps.length} étapes` : ''}${t.note ? ` · 📝 ${esc(t.note)}` : ''}</span></div>${!t.done && t.date !== today() ? UI.btn('Aujourd\'hui', 'taskToday', 'secondary', `data-id="${t.id}" style="min-height:40px; padding:0 12px; font-size:13px"`) : ''}</div>`;
 }
 
 /* ---------- Tâche (création / modification) ---------- */
@@ -74,10 +75,11 @@ function taskSheet(t, preset = {}) {
     <label class="field"><span>Durée estimée</span><select name="est">${[5, 10, 15, 25, 45, 60].map(m => `<option value="${m}" ${m === t.est ? 'selected' : ''}>${m} min</option>`).join('')}</select></label></div>
     <p class="small muted" style="margin-top:-8px">Règle réaliste : je prévois ×1,5 dans ton planning.</p>
     <label class="field"><span>Étapes de moins de 10 min (une par ligne)</span><textarea name="steps" placeholder="Ouvrir le fichier&#10;Écrire la première phrase">${esc((t.steps || []).map(s => s.t).join('\n'))}</textarea></label>
+    <label class="field"><span>Ma note (pourquoi c'est fait, ou pas)</span><textarea name="note" placeholder="Ex. fait en 10 min après le déjeuner · pas fait : trop fatiguée">${esc(t.note || '')}</textarea></label>
     ${sheetActions(isNew ? '' : 'task:' + t.id)}</form>`, fd => {
     const old = t.steps || [];
     const steps = fd.get('steps').split('\n').map(s => s.trim()).filter(Boolean).map(s => ({ t: s, d: old.find(o => o.t === s)?.d || false }));
-    const data = { title: fd.get('title').trim(), goal: fd.get('goal'), date: fd.get('date') || null, est: +fd.get('est'), steps };
+    const data = { title: fd.get('title').trim(), goal: fd.get('goal'), date: fd.get('date') || null, est: +fd.get('est'), steps, note: fd.get('note').trim() };
     if (isNew) state.tasks.push({ id: uid(), done: false, created: today(), postponed: 0, edits: 0, ...data });
     else { if (data.title !== t.title) t.edits = (t.edits || 0) + 1; Object.assign(t, data); }
     save(); render(); toast(isNew ? 'Ajouté.' : 'Enregistré.');

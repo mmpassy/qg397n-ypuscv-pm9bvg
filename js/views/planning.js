@@ -22,7 +22,7 @@ function planDay(ds) {
     const doneFlag = b.slot && d.prio[b.p] ? d.prio[b.p].done : b.done;
     return `<div class="block ${doneFlag ? 'done' : ''} ${b.locked ? 'locked' : ''} ${cur ? 'current' : ''}" data-act="blockSheet" data-id="${b.id}" role="button">
       <div class="time">${m2hm(b.s)} – ${m2hm(b.e)}</div>
-      <div class="what"><b>${b.locked ? '🔒 ' : ''}${esc(b.t)}</b>${lbl ? `<span class="small muted">${esc(lbl)}</span>` : b.p ? UI.pill(b.p) : ''}</div>
+      <div class="what"><b>${b.locked ? '🔒 ' : ''}${esc(b.t)}</b>${lbl ? `<span class="small muted">${esc(lbl)}</span>` : b.p ? UI.pill(b.p) : ''}${b.note ? `<span class="small muted">📝 ${esc(b.note)}</span>` : ''}</div>
       ${b.locked || b.k === 'buffer' ? '' : UI.check(doneFlag, 'blockToggle', b.id, b.p ? pillar(b.p).color : 'var(--gold)')}
     </div>`;
   }).join('');
@@ -101,9 +101,10 @@ Object.assign(ACTIONS, {
     openSheet(`<form><div class="card-kicker num">${m2hm(b.s)} – ${m2hm(b.e)}</div><h2>${esc(b.t)}</h2>
       <label class="field"><span>Nom du bloc (ce jour-là)</span><input name="t" value="${esc(b.t)}"></label>
       <label class="field"><span>Durée</span><select name="d">${[5, 10, 15, 20, 25, 30, 45, 60, 90, 120, 180].map(n => `<option value="${n}" ${n === b.e - b.s ? 'selected' : ''}>${fmtDur(n)}</option>`).join('')}${[5, 10, 15, 20, 25, 30, 45, 60, 90, 120, 180].includes(b.e - b.s) ? '' : `<option selected value="${b.e - b.s}">${fmtDur(b.e - b.s)}</option>`}</select></label>
+      <label class="field"><span>Ma note (pourquoi tenu, ou pas)</span><textarea name="note" placeholder="Ex. décalé à cause d'une réunion">${esc(b.note || '')}</textarea></label>
       <div class="row" style="margin-bottom:16px">${i > 0 && !d.blocks[i - 1].locked ? UI.btn('↑ Avant', 'blockMove', 'secondary', `data-id="${b.id}" data-dir="-1"`) : ''}${i < d.blocks.length - 1 && !d.blocks[i + 1].locked ? UI.btn('↓ Après', 'blockMove', 'secondary', `data-id="${b.id}" data-dir="1"`) : ''}</div>
       ${sheetActions('')}</form>`, fd => {
-      b.t = fd.get('t').trim() || b.t; const nd = +fd.get('d'), diff = nd - (b.e - b.s);
+      b.t = fd.get('t').trim() || b.t; b.note = fd.get('note').trim(); const nd = +fd.get('d'), diff = nd - (b.e - b.s);
       if (diff) { b.e += diff; const nx = d.blocks[i + 1]; if (nx && !nx.locked) shiftFrom(ds, nx.id, diff); }
       save(); render();
     });
@@ -172,6 +173,7 @@ ACTIONS.delete = el => {
   const lists = { rem: 'reminders', task: 'tasks', health: 'health' };
   if (lists[kind]) state[lists[kind]] = state[lists[kind]].filter(x => x.id !== id);
   if (kind === 'video') state.content.videos = state.content.videos.filter(x => x.id !== id);
+  if (kind === 'log') state.logs = state.logs.filter(x => x.id !== id);
   if (kind === 'goal') state.goals = state.goals.filter(x => x.id !== id);
   save(); closeSheet(); render(); toast('Supprimé.');
 };

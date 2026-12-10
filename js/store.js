@@ -90,6 +90,7 @@ function defaults() {
     health: [],
     days: {},
     content: { videos: [], ideas: [], improvements: [], stats: [] },
+    logs: [],
     fired: {}, seen: {},
   };
 }
