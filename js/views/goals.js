@@ -67,19 +67,20 @@ function taskRow(t) {
 /* ---------- Tâche (création / modification) ---------- */
 function taskSheet(t, preset = {}) {
   const isNew = !t;
-  t = t || { title: '', goal: preset.goal || 'perso', date: preset.date ?? null, time: '', est: 15, steps: [] };
+  t = t || { title: '', goal: preset.goal || 'perso', date: preset.date ?? null, time: '', est: estFor(preset.goal || 'perso'), steps: [] };
   openSheet(`<form><h2>${isNew ? 'Nouvelle petite action' : 'Modifier'}</h2>
     <label class="field"><span>Quoi ?</span><input name="title" required value="${esc(t.title)}" placeholder="Une action concrète"></label>
     <label class="field"><span>Objectif</span><select name="goal">${PILLARS.map(p => `<optgroup label="${p.name}">${state.goals.filter(g => g.pillar === p.id).map(g => `<option value="${g.id}" ${g.id === t.goal ? 'selected' : ''}>${g.emoji} ${esc(g.name)}</option>`).join('')}</optgroup>`).join('')}<optgroup label="Perso">${state.goals.filter(g => !g.pillar).map(g => `<option value="${g.id}" ${g.id === t.goal ? 'selected' : ''}>${g.emoji} ${esc(g.name)}</option>`).join('')}</optgroup></select></label>
     <div class="grid2"><label class="field"><span>Jour (vide = plus tard)</span><input type="date" name="date" value="${t.date || ''}"></label>
-    <label class="field"><span>Durée estimée</span><select name="est">${[5, 10, 15, 25, 45, 60].map(m => `<option value="${m}" ${m === t.est ? 'selected' : ''}>${m} min</option>`).join('')}</select></label></div>
-    <p class="small muted" style="margin-top:-8px">Règle réaliste : je prévois ×1,5 dans ton planning.</p>
+    <label class="field"><span>Durée estimée</span><select name="est">${[...new Set([...EST_OPTS, t.est || 15])].sort((a, b) => a - b).map(m => `<option value="${m}" ${m === (t.est || 15) ? 'selected' : ''}>${fmtDur(m)}</option>`).join('')}</select></label></div>
+    <p class="small muted" style="margin-top:-8px">Tu peux la rallonger quand tu veux. Je prévois ×1,5 dans ton planning.</p>
     <label class="field"><span>Étapes de moins de 10 min (une par ligne)</span><textarea name="steps" placeholder="Ouvrir le fichier&#10;Écrire la première phrase">${esc((t.steps || []).map(s => s.t).join('\n'))}</textarea></label>
     <label class="field"><span>Ma note (pourquoi c'est fait, ou pas)</span><textarea name="note" placeholder="Ex. fait en 10 min après le déjeuner · pas fait : trop fatiguée">${esc(t.note || '')}</textarea></label>
     ${sheetActions(isNew ? '' : 'task:' + t.id)}</form>`, fd => {
     const old = t.steps || [];
     const steps = fd.get('steps').split('\n').map(s => s.trim()).filter(Boolean).map(s => ({ t: s, d: old.find(o => o.t === s)?.d || false }));
     const data = { title: fd.get('title').trim(), goal: fd.get('goal'), date: fd.get('date') || null, est: +fd.get('est'), steps, note: fd.get('note').trim() };
+    if (!isNew && data.est !== t.est || isNew && data.est !== estFor(data.goal)) data.estUser = true;
     if (isNew) state.tasks.push({ id: uid(), done: false, created: today(), postponed: 0, edits: 0, ...data });
     else { if (data.title !== t.title) t.edits = (t.edits || 0) + 1; Object.assign(t, data); }
     save(); render(); toast(isNew ? 'Ajouté.' : 'Enregistré.');
@@ -89,10 +90,11 @@ function goalSheet(g) {
   const isNew = !g; g = g || { name: '', emoji: '⭐', pillar: 'p5', target: 3 };
   openSheet(`<form><h2>${isNew ? 'Nouvel objectif' : 'Objectif'}</h2>
     <div class="grid2"><label class="field"><span>Emoji</span><input name="emoji" value="${esc(g.emoji)}" maxlength="4"></label><label class="field"><span>Rythme / semaine</span><input type="number" min="0" max="21" name="target" value="${g.target || 0}"></label></div>
+    <label class="field"><span>Durée habituelle d'une action</span><select name="est">${[...new Set([...EST_OPTS, g.est || DEFAULT_EST[g.id] || 25])].sort((a, b) => a - b).map(m => `<option value="${m}" ${m === (g.est || DEFAULT_EST[g.id] || 25) ? 'selected' : ''}>${fmtDur(m)}</option>`).join('')}</select></label>
     <label class="field"><span>Nom</span><input name="name" required value="${esc(g.name)}"></label>
     <label class="field"><span>Pilier</span><select name="pillar">${PILLARS.map(p => `<option value="${p.id}" ${p.id === g.pillar ? 'selected' : ''}>${p.emoji} ${p.name}</option>`).join('')}<option value="" ${!g.pillar ? 'selected' : ''}>🏠 Perso & maison</option></select></label>
     ${sheetActions(isNew || DEFAULT_GOALS.some(x => x.id === g.id) ? '' : 'goal:' + g.id)}</form>`, fd => {
-    const data = { name: fd.get('name').trim(), emoji: fd.get('emoji').trim() || '⭐', target: +fd.get('target') || 0, pillar: fd.get('pillar') || null };
+    const data = { name: fd.get('name').trim(), emoji: fd.get('emoji').trim() || '⭐', target: +fd.get('target') || 0, pillar: fd.get('pillar') || null, est: +fd.get('est') || 25 };
     if (isNew) state.goals.push({ id: uid(), ...data }); else Object.assign(g, data);
     save(); render();
   });
@@ -101,7 +103,7 @@ Object.assign(ACTIONS, {
   taskNewGoal(el) { taskSheet(null, { goal: el.dataset.id }); },
   taskEdit(el) { taskSheet(state.tasks.find(t => t.id === el.dataset.id)); },
   taskToday(el) { const t = state.tasks.find(x => x.id === el.dataset.id); t.date = today(); save(); render(); toast('Ajouté à aujourd\'hui.'); },
-  suggestAdd(el) { state.tasks.push({ id: uid(), title: el.dataset.t, goal: el.dataset.id, date: null, est: 10, steps: [], done: false, created: today(), postponed: 0, edits: 0 }); save(); render(); toast('Ajouté.'); },
+  suggestAdd(el) { state.tasks.push({ id: uid(), title: el.dataset.t, goal: el.dataset.id, date: null, est: estFor(el.dataset.id), steps: [], done: false, created: today(), postponed: 0, edits: 0 }); save(); render(); toast('Ajouté.'); },
   goalSheet(el) { goalSheet(el.dataset.id ? goal(el.dataset.id) : null); },
   metricAdd(el) {
     const [k, l, e, mode] = METRICS.find(m => m[0] === el.dataset.id);

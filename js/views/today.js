@@ -216,15 +216,32 @@ function markBlock(id, done) {
 function celebrate() { haptic(); toast(pick(['Fait. ✨', 'Une preuve de plus.', 'C\'est comme ça qu\'on construit.', 'Validé. Suivant.', 'Bien joué.'], String(Date.now()))); }
 
 /* ---------- Feuille d'une priorité ---------- */
+/* Durée prévue d'une priorité : celle de la tâche liée, sinon la durée habituelle de l'objectif */
+function prioMinutes(pid) {
+  const pr = day(today()).prio[pid], t = pr.taskId && state.tasks.find(x => x.id === pr.taskId);
+  const m = t?.est || estFor(pr.goal); return day(today()).low ? Math.min(m, 10) : m;
+}
+function prioEstBox(pid) {
+  const cur = prioMinutes(pid), opts = [...new Set([15, 30, 45, 60, 90, 120, cur])].sort((a, b) => a - b);
+  return `<div style="margin-top:16px"><div class="card-kicker">Durée prévue</div>
+    <div class="opts" style="margin-top:8px">${opts.map(m => `<button type="button" class="chip ${m === cur ? 'on' : ''}" data-act="prioEst" data-id="${pid}" data-m="${m}">${fmtDur(m)}</button>`).join('')}
+    <label class="chip" style="display:inline-flex; align-items:center; gap:6px">autre <input type="number" min="5" max="480" step="5" inputmode="numeric" data-est-input="${pid}" style="width:56px; border:0; background:transparent; font:inherit" placeholder="min"></label></div></div>`;
+}
+function setPrioEst(pid, m) {
+  m = Math.max(5, Math.min(480, Math.round(m))); const pr = day(today()).prio[pid]; let t = pr.taskId && state.tasks.find(x => x.id === pr.taskId);
+  if (!t) { t = { id: uid(), title: pr.title, goal: pr.goal, date: today(), steps: [], done: !!pr.done, created: today() }; state.tasks.push(t); pr.taskId = t.id; }
+  t.est = m; t.estUser = true; save(); prioSheet(pid); render();
+}
 function prioSheet(pid) {
   const d = day(today()), pr = d.prio[pid], p = pillar(pid), g = goal(pr.goal);
   const mini = d.low ? `<p class="small muted">Version minuscule : 2 minutes suffisent aujourd'hui.</p>` : '';
   openSheet(`<div class="card-kicker">${p.emoji} ${p.name}</div><h2>${esc(pr.title)}</h2>
     <p class="muted small">${g.emoji} ${esc(g.name)}</p>${mini}
     ${prioJournal(pid)}
+    ${prioEstBox(pid)}
     <div class="stack" style="margin-top:16px">
       ${UI.btn(pr.done ? 'Annuler ✓' : 'Fait ✓', 'prioDoneSheet', 'primary', `data-id="${pid}" style="width:100%"`)}
-      ${UI.btn('Je lance 10 min', 'prioLaunch', 'secondary', `data-id="${pid}" style="width:100%"`)}
+      ${UI.btn(`Je lance ${fmtDur(prioMinutes(pid))}`, 'prioLaunch', 'secondary', `data-id="${pid}" style="width:100%"`)}
       ${UI.btn('Échanger l\'objectif', 'prioSwap', 'quiet', `data-id="${pid}" style="width:100%"`)}
     </div>
     ${noteBox('prio', pid, pr)}`);
@@ -232,8 +249,9 @@ function prioSheet(pid) {
 Object.assign(ACTIONS, {
   prioDoneSheet(el) { const pid = el.dataset.id; setPriorityDone(today(), pid, !day(today()).prio[pid].done); closeSheet(); celebrate(); render(); },
   prioLaunch(el) { const pr = day(today()).prio[el.dataset.id];
-    let id = pr.taskId; if (!id) { const t = { id: uid(), title: pr.title, goal: pr.goal, date: today(), est: 10, steps: [], done: false, created: today() }; state.tasks.push(t); pr.taskId = t.id; id = t.id; }
-    closeSheet(); Timer.start(id, day(today()).low ? 5 : 10); render(); },
+    let id = pr.taskId; if (!id) { const t = { id: uid(), title: pr.title, goal: pr.goal, date: today(), est: estFor(pr.goal), steps: [], done: false, created: today() }; state.tasks.push(t); pr.taskId = t.id; id = t.id; }
+    closeSheet(); Timer.start(id, prioMinutes(el.dataset.id)); render(); },
+  prioEst(el) { setPrioEst(el.dataset.id, +el.dataset.m); },
 });
 
 /* ---------- Alléger la journée ---------- */
@@ -276,5 +294,9 @@ ACTIONS.stuckGo = el => {
     <div class="stack" style="margin-top:16px">${UI.btn(el.dataset.id === 'fatigue' ? 'Respirer d\'abord' : 'Je lance 5 min', el.dataset.id === 'fatigue' ? 'breathe' : 'stuckTimer', 'primary', 'style="width:100%"')}</div>`);
 };
 ACTIONS.stuckTimer = () => { const b = currentBlock(); const pr = b?.slot && day(today()).prio[b.p];
-  let id = pr?.taskId; if (!id) { const t = { id: uid(), title: pr ? pr.title : 'Version minuscule', goal: pr ? pr.goal : 'perso', date: today(), est: 5, steps: [], done: false, created: today() }; state.tasks.push(t); id = t.id; if (pr) pr.taskId = id; }
+  let id = pr?.taskId; if (!id) { const t = { id: uid(), title: pr ? pr.title : 'Version minuscule', goal: pr ? pr.goal : 'perso', date: today(), est: pr ? estFor(pr.goal) : 5, steps: [], done: false, created: today() }; state.tasks.push(t); id = t.id; if (pr) pr.taskId = id; }
   closeSheet(); Timer.start(id, 5); if (b) Timer.run.block = b.id; save(); render(); };
+
+document.addEventListener('change', e => { const pid = e.target.dataset?.estInput; if (pid && +e.target.value) setPrioEst(pid, +e.target.value); });
+
+ACTIONS.timerMore = () => { if (Timer.run) { Timer.run.minutes += 10; state.timer = Timer.run; save(); toast('+10 minutes. Prends ton temps.'); } };

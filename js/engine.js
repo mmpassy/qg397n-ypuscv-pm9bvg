@@ -207,7 +207,7 @@ function timeBudget(dateStr) {
   const avail = flex.reduce((s, b) => s + Math.max(0, b.e - Math.max(b.s, m)), 0);
   const tasks = state.tasks.filter(t => t.date === dateStr && !t.done);
   const planned = Math.round(tasks.reduce((s, t) => s + (t.est || 15) * ADHD_FACTOR, 0))
-    + PILLARS.filter(p => !d.prio[p.id]?.done && !d.prio[p.id]?.taskId).length * 15;
+    + PILLARS.filter(p => !d.prio[p.id]?.done && !d.prio[p.id]?.taskId).reduce((s, p) => s + estFor(d.prio[p.id].goal) * ADHD_FACTOR, 0);
   return { avail, planned, margin: avail - planned, over: planned > avail * 0.8 };
 }
 

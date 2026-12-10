@@ -79,7 +79,7 @@ const Timer = {
       const box = $('#timerBox');
       if (!Timer.run) return clearInterval(Timer._i);
       const left = Timer.left();
-      if (box) box.innerHTML = left ? `<div class="timer"><span>⏱</span><b>${pad(Math.floor(left / 60000))}:${pad(Math.floor(left / 1000) % 60)}</b><span class="small muted">Une seule chose.</span></div>` : '';
+      if (box) box.innerHTML = left ? `<div class="timer"><span>⏱</span><b>${pad(Math.floor(left / 60000))}:${pad(Math.floor(left / 1000) % 60)}</b><button type="button" class="chip" data-act="timerMore">+10 min</button></div>` : '';
       if (!left) { const m = Timer.stop(); notify('Minuteur terminé 🌟', `${m} min. Tu as commencé : le plus dur est fait.`); render(); }
     }, 1000);
   },

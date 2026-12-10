@@ -38,6 +38,10 @@ const DEFAULT_GOALS = [
   { id: 'soin', pillar: 'p5', name: 'Soin de soi', emoji: '🛁', target: 2 },
   { id: 'perso', pillar: null, name: 'Perso & maison', emoji: '🏠', target: 0 },
 ];
+/* Durées par défaut (minutes), modifiables par objectif (✎) et par tâche. */
+const DEFAULT_EST = { zen: 10, journal: 15, devperso: 20, ebook: 45, rituel: 45, promo: 30, marque: 30, emploi: 45, annexe: 30, budget: 30, immo: 30, sport: 30, forme: 20, sante: 15, lecture: 30, ia: 30, beaute: 15, culture: 30, sorties: 60, soin: 20, perso: 15 };
+const estFor = gid => (state?.goals?.find(g => g.id === gid)?.est) || DEFAULT_EST[gid] || 25;
+const EST_OPTS = [5, 10, 15, 20, 25, 30, 45, 60, 90, 120, 180];
 const SUGGEST = {
   zen: ['Méditer 5 min', 'Respirer 2 min, yeux fermés', 'Marcher 5 min sans téléphone'],
   journal: ['Écrire 3 lignes sur ma journée', 'Écrire 3 gratitudes', 'Noter ce qui m\'a fait peur aujourd\'hui'],
@@ -79,10 +83,10 @@ function defaults() {
     },
     goals: DEFAULT_GOALS.map(g => ({ ...g })),
     tasks: [
-      { id: uid(), title: 'Méditer 5 minutes', goal: 'zen', date: t, time: null, est: 5, steps: [], done: false, created: t },
-      { id: uid(), title: 'Envoyer 1 candidature', goal: 'emploi', date: t, time: null, est: 20, created: t, done: false,
+      { id: uid(), title: 'Méditer 5 minutes', goal: 'zen', date: t, time: null, est: 10, steps: [], done: false, created: t },
+      { id: uid(), title: 'Envoyer 1 candidature', goal: 'emploi', date: t, time: null, est: 45, created: t, done: false,
         steps: [{ t: 'Choisir 1 offre', d: false }, { t: 'Adapter 2 lignes du CV', d: false }, { t: 'Cliquer sur Envoyer', d: false }] },
-      { id: uid(), title: 'Filmer 30 secondes', goal: 'promo', date: t, time: null, est: 10, steps: [], done: false, created: t },
+      { id: uid(), title: 'Filmer 30 secondes', goal: 'promo', date: t, time: null, est: 30, steps: [], done: false, created: t },
     ],
     reminders: [
       { id: uid(), title: 'Boire un grand verre d\'eau 💧', date: t, time: '10:00', repeat: 'daily', goal: 'forme', active: true },
@@ -129,6 +133,7 @@ function load() {
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { }
   if (!raw) { let v1 = null; try { v1 = JSON.parse(localStorage.getItem(KEY_V1)); } catch { } raw = v1 ? migrateV1(v1) : defaults(); }
   state = upgrade(raw);
+  if (!state.migEst) { state.migEst = 1; for (const t of state.tasks) if (!t.done && !t.estUser) t.est = Math.max(t.est || 0, estFor(t.goal)); }
   snapshot('auto');
   state.ui.planningDate = today();
   // les tâches non faites des jours passés reviennent doucement dans les objectifs (jamais « en retard »)
