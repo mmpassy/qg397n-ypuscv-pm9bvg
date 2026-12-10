@@ -36,10 +36,11 @@ const DEFAULT_GOALS = [
   { id: 'culture', pillar: 'p5', name: 'Culture', emoji: '🎨', target: 1 },
   { id: 'sorties', pillar: 'p5', name: 'Sorties', emoji: '🎈', target: 1 },
   { id: 'soin', pillar: 'p5', name: 'Soin de soi', emoji: '🛁', target: 2 },
+  { id: 'general', pillar: null, name: 'To-do générale', emoji: '📥', target: 0 },
   { id: 'perso', pillar: null, name: 'Perso & maison', emoji: '🏠', target: 0 },
 ];
 /* Durées par défaut (minutes), modifiables par objectif (✎) et par tâche. */
-const DEFAULT_EST = { zen: 10, journal: 15, devperso: 20, ebook: 45, rituel: 45, promo: 30, marque: 30, emploi: 45, annexe: 30, budget: 30, immo: 30, sport: 30, forme: 20, sante: 15, lecture: 30, ia: 30, beaute: 15, culture: 30, sorties: 60, soin: 20, perso: 15 };
+const DEFAULT_EST = { zen: 10, journal: 15, devperso: 20, ebook: 45, rituel: 45, promo: 30, marque: 30, emploi: 45, annexe: 30, budget: 30, immo: 30, sport: 30, forme: 20, sante: 15, lecture: 30, ia: 30, beaute: 15, culture: 30, sorties: 60, soin: 20, perso: 15, general: 15 };
 const estFor = gid => (state?.goals?.find(g => g.id === gid)?.est) || DEFAULT_EST[gid] || 25;
 const EST_OPTS = [5, 10, 15, 20, 25, 30, 45, 60, 90, 120, 180];
 const SUGGEST = {
@@ -107,7 +108,9 @@ function migrateV1(o) {
   if (st.chart) s.profile.chart = { ...s.profile.chart, ...st.chart };
   Object.assign(s.settings, { showBible: st.showBible !== false, showNeuro: st.showNeuro !== false, notif: !!st.notif, taskRemind: st.taskRemind !== false, welcomed: !!st.welcomed });
   // objectifs : on garde les noms personnalisés et les objectifs créés par l'utilisatrice
-  const ID = { zurii: 'marque' }, rid = id => ID[id] || id;
+  // anciens identifiants d'objectifs : on retrouve le bon par le nom d'origine (« Ma marque ») sans rien coder en dur
+  const ID = {}; for (const g0 of o.goals || []) if (!s.goals.some(x => x.id === g0.id)) { const m = s.goals.find(x => x.name === g0.name); if (m) ID[g0.id] = m.id; }
+  const rid = id => ID[id] || id;
   for (const g0 of o.goals || []) {
     const g = { ...g0, id: rid(g0.id) };
     const mine = s.goals.find(x => x.id === g.id);
@@ -139,6 +142,7 @@ function load() {
   // les tâches non faites des jours passés reviennent doucement dans les objectifs (jamais « en retard »)
   let back = 0;
   for (const t of state.tasks) if (t.date && t.date < today() && !t.done) { t.date = null; t.time = null; t.postponed = (t.postponed || 0) + 1; back++; }
+  for (const t of state.tasks) if (t.goal === 'general' && !t.done && t.due) { const ws = weekStart(today()), ym = today().slice(0, 7); if ((t.due.k === 'week' && t.due.v < ws) || (t.due.k === 'month' && t.due.v < ym)) t.due = null; }
   save();
   return back;
 }

@@ -32,15 +32,17 @@ VIEWS.goals = () => {
   if (state.ui.sub?.startsWith('goal:')) return goalPage(state.ui.sub.slice(5));
   if (state.ui.sub?.startsWith('hist:')) return historyPage(state.ui.sub.slice(5));
   if (state.ui.sub === 'recap') return recapPage();
+  if (state.ui.sub === 'todo') return gtodoPage();
   let h = UI.pageHead('Objectifs', 'Tes 5 piliers, cette semaine');
   h += `<section class="card"><div class="stack">${PILLARS.map(p => { const s = weekPillarPct(p.id);
     return `<div><div class="row between small"><span>${p.emoji} ${p.name}</span><span class="num muted">${s.done}/7 j</span></div>${UI.gauge(s.pct, p.color)}</div>`; }).join('')}</div></section>`;
+  h += gtodoEntryCard();
   for (const p of PILLARS) {
     const gs = state.goals.filter(g => g.pillar === p.id);
     h += UI.fold({ id: `pillar-${p.id}`, open: foldOpen(`pillar-${p.id}`, false), kicker: p.name, title: `${p.emoji} ${gs.map(g => g.name).slice(0, 3).join(' · ')}${gs.length > 3 ? '…' : ''}`, cls: 'accent',
       body: gs.map(g => { const s = goalStats(g.id); return `<button class="menu-row" data-act="sub" data-id="goal:${g.id}"><span class="ico">${g.emoji}</span><span class="what"><b style="font-weight:500">${esc(g.name)}</b><div class="small muted">${g.target ? `${s.week}/${g.target} cette semaine` : `${s.done} faites`} · ${s.open} à faire</div>${g.target ? UI.gauge(s.week / g.target * 100, p.color) : ''}</span></button>`; }).join('') });
   }
-  const perso = state.goals.filter(g => !g.pillar);
+  const perso = state.goals.filter(g => !g.pillar && g.id !== 'general');
   h += UI.fold({ id: 'pillar-pm', open: false, title: '🏠 Perso & maison', body: perso.map(g => `<button class="menu-row" data-act="sub" data-id="goal:${g.id}"><span class="ico">${g.emoji}</span><span class="what">${esc(g.name)}<div class="small muted">${goalStats(g.id).open} à faire</div></span></button>`).join('') });
   h += UI.fold({ id: 'metrics', open: foldOpen('metrics', false), title: 'Indicateurs du mois', body: `<div class="stack">${METRICS.map(([k, l, e]) => { const v = metricValue(k);
     return `<div class="item"><span class="ico">${e}</span><div class="what"><b>${l}</b></div><span class="kpi" style="font-size:22px">${v ?? '–'}</span>${UI.btn('+', 'metricAdd', 'secondary', `data-id="${k}" style="min-height:44px; width:44px; padding:0"`)}</div>`; }).join('')}</div>` });

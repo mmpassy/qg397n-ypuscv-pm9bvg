@@ -139,6 +139,8 @@ VIEWS.today = () => {
   const nb = nextBlock(ds);
   if (nb) h += UI.card({ kicker: `Ensuite · ${m2hm(nb.s)}`, title: esc(blockLabel(nb) || nb.t), body: `<div class="row between">${nb.p ? UI.pill(nb.p) : '<span></span>'}<button class="btn btn-quiet" data-act="tab" data-id="planning">Voir toute la journée ›</button></div>` });
 
+  h += gtodayCard();
+
   // Temps du jour
   const tb = timeBudget(ds);
   const closing = ds === today() && nowMin() >= hm2m(state.settings.bed) - 90;

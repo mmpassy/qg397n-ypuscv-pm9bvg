@@ -9,7 +9,7 @@ const TABS = [
   { id: 'content', label: 'Contenu', ico: '▶︎' },
   { id: 'more', label: 'Plus', ico: '⋯' },
 ];
-const APP_VERSION = '15';  // à augmenter à chaque mise à jour, comme version.txt
+const APP_VERSION = '16';  // à augmenter à chaque mise à jour, comme version.txt
 const VIEWS = {};      // chaque fichier de vue s'enregistre ici : VIEWS.today = () => html
 const ACTIONS = {};    // data-act="nom" → ACTIONS.nom(el, event)
 
