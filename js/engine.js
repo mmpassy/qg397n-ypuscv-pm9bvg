@@ -124,8 +124,8 @@ function day(dateStr, create = true) {
 }
 function rebuildDay(dateStr) {
   const old = state.days[dateStr]; if (!old) return day(dateStr);
-  const doneIds = new Set(old.blocks.filter(b => b.done).map(b => b.i));
-  old.blocks = buildBlocks(dateStr).map(b => ({ ...b, done: doneIds.has(b.i) }));
+  const prev = Object.fromEntries(old.blocks.map(b => [b.i, b]));
+  old.blocks = buildBlocks(dateStr).map(b => { const o = prev[b.i] || {}; return { ...b, done: !!o.done, note: o.note, why: o.why }; });
   return old;
 }
 

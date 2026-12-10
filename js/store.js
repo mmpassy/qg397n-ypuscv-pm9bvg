@@ -129,6 +129,7 @@ function load() {
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { }
   if (!raw) { let v1 = null; try { v1 = JSON.parse(localStorage.getItem(KEY_V1)); } catch { } raw = v1 ? migrateV1(v1) : defaults(); }
   state = upgrade(raw);
+  snapshot('auto');
   state.ui.planningDate = today();
   // les tâches non faites des jours passés reviennent doucement dans les objectifs (jamais « en retard »)
   let back = 0;
@@ -145,6 +146,17 @@ function upgrade(s) {
   for (const g of DEFAULT_GOALS) if (!s.goals.find(x => x.id === g.id)) s.goals.push({ ...g });
   return s;
 }
+/* Instantanés automatiques : une copie par jour, les 10 derniers jours, sur l'appareil. */
+const SNAP_KEY = 'maJournee.v2.snaps';
+function snapshots() { try { return JSON.parse(localStorage.getItem(SNAP_KEY)) || []; } catch { return []; } }
+function snapshot(reason = 'auto', force = false) {
+  if (!state) return;
+  const list = snapshots(), d = today();
+  if (!force && list.some(x => x.d === d && x.r === 'auto')) return;
+  list.push({ d, at: nowHM(), r: reason, data: JSON.stringify(state) });
+  while (list.length > 10) list.shift();
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(list)); } catch { list.splice(0, 5); try { localStorage.setItem(SNAP_KEY, JSON.stringify(list)); } catch { } }
+}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.warn('Sauvegarde impossible', e); } }
 
 /* ---------- Profil personnel via le lien (#q= compressé, #p= ancien format) ---------- */
@@ -158,7 +170,10 @@ async function readProfileFromHash() {
       const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
       text = await new Response(stream).text();
     } else text = new TextDecoder().decode(bin);
-    return JSON.parse(text);
+    const cfg = JSON.parse(text);
+    let h = 5381; for (const c of m[2]) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+    cfg._sig = m[1] + h.toString(36) + m[2].length;
+    return cfg;
   } catch (e) { console.warn('Lien de profil illisible', e); return null; }
 }
 function applyProfile(cfg) {

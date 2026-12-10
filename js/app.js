@@ -181,7 +181,13 @@ function welcome() {
 async function boot() {
   const back = load();
   const prof = await readProfileFromHash();
-  if (prof) { applyProfile(prof); delete state.days[today()]; setTimeout(() => toast(`Bienvenue ${state.profile.name} ✨ Ton profil est installé.`), 400); }
+  // Le lien perso ne s'applique qu'une fois : rouvrir l'appli depuis ce lien ne change plus rien.
+  if (prof && prof._sig !== state.profileSig) {
+    snapshot('avant-lien', true);
+    applyProfile(prof); state.profileSig = prof._sig;
+    if (state.days[today()]) rebuildDay(today());   // garde tes coches, notes et priorités
+    save(); setTimeout(() => toast(`Bienvenue ${state.profile.name} ✨ Ton profil est installé.`), 400);
+  }
   if (state.timer) { Timer.run = state.timer; }
   render(); checkDue();
   if (!state.settings.welcomed) setTimeout(welcome, 300);

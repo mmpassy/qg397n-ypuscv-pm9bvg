@@ -175,11 +175,19 @@ Object.assign(ACTIONS, {
 MORE_VIEWS.sauvegarde = () => UI.pageHead('Sauvegarde', 'Tes données restent sur cet appareil uniquement.') +
   UI.card({ body: `<p class="small muted" style="margin-top:0">Sauvegarde chaque dimanche, et pour passer de l'iPhone au Mac. Le fichier contient tes données personnelles : garde-le pour toi.</p>
     <p class="small">${state.settings.lastBackup ? `Dernière sauvegarde : ${relDay(state.settings.lastBackup)}.` : 'Aucune sauvegarde pour l\'instant.'}</p>
-    <div class="stack">${UI.btn('Sauvegarder', 'backup', 'primary', 'style="width:100%"')}<label class="btn btn-secondary" style="width:100%">Restaurer un fichier<input type="file" accept=".json,application/json" data-restore hidden></label></div>` });
+    <div class="stack">${UI.btn('Sauvegarder', 'backup', 'primary', 'style="width:100%"')}<label class="btn btn-secondary" style="width:100%">Restaurer un fichier<input type="file" accept=".json,application/json" data-restore hidden></label></div>` })
+  + UI.card({ title: 'Copies automatiques', body: `<p class="small muted" style="margin-top:0">Chaque jour, l'appli garde une copie de tes données sur ton téléphone (les 10 dernières). Si quelque chose disparaît, reviens à une copie.</p>
+    ${snapshots().slice().reverse().map((x, i, arr) => `<div class="item"><div class="what"><b>${relDay(x.d).replace(/^./, c => c.toUpperCase())} · ${x.at}</b><span class="small muted">${x.r === 'auto' ? 'Copie du jour' : x.r === 'avant-lien' ? 'Avant l\'installation du lien' : 'Avant une restauration'}</span></div>${UI.btn('Revenir', 'snapAsk', 'secondary', `data-id="${arr.length - 1 - i}" style="min-height:40px; padding:0 12px; font-size:13px"`)}</div>`).join('') || UI.empty('Première copie demain matin.')}` })
+  + UI.card({ cls: 'quiet', body: `<p class="small" style="margin:0"><b>Pour garder tes données sur iPhone :</b> ne supprime jamais l'icône de l'écran d'accueil. Pour une mise à jour, ferme l'appli (glisse-la vers le haut) puis rouvre-la. Supprimer l'icône efface ses données : c'est une règle d'Apple.</p>` });
 Object.assign(ACTIONS, {
+  snapAsk(el) { const x = snapshots()[+el.dataset.id]; if (!x) return;
+    openSheet(`<h2>Revenir à la copie de ${relDay(x.d)} (${x.at}) ?</h2><p class="muted small">Tes données actuelles sont gardées dans une copie, tu pourras y revenir.</p>
+      <div class="row" style="margin-top:16px">${UI.btn('Annuler', 'close', 'secondary', 'style="flex:1"')}${UI.btn('Revenir', 'snapGo', 'primary', `data-id="${el.dataset.id}" style="flex:1"`)}</div>`); },
+  snapGo(el) { const x = snapshots()[+el.dataset.id]; if (!x) return;
+    snapshot('avant-retour', true); state = upgrade(JSON.parse(x.data)); save(); closeSheet(); render(); toast('Copie restaurée.'); },
   backup() { state.settings.lastBackup = today(); save(); downloadBlob(new Blob([JSON.stringify(state)], { type: 'application/json' }), `ma-journee-${today()}.json`); },
 });
 document.addEventListener('change', e => {
   if (!e.target.matches('[data-restore]')) return; const f = e.target.files[0]; if (!f) return;
-  f.text().then(txt => { try { const s = JSON.parse(txt); if (!s.tasks) throw 0; state = upgrade(s.v === 2 ? s : migrateV1(s)); save(); render(); toast('Sauvegarde restaurée.'); } catch { toast('Fichier non reconnu.'); } });
+  f.text().then(txt => { try { const s = JSON.parse(txt); if (!s.tasks) throw 0; snapshot('avant-retour', true); state = upgrade(s.v === 2 ? s : migrateV1(s)); save(); render(); toast('Sauvegarde restaurée.'); } catch { toast('Fichier non reconnu.'); } });
 });
