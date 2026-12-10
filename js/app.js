@@ -9,6 +9,7 @@ const TABS = [
   { id: 'content', label: 'Contenu', ico: '▶︎' },
   { id: 'more', label: 'Plus', ico: '⋯' },
 ];
+const APP_VERSION = '11';  // à augmenter à chaque mise à jour, comme version.txt
 const VIEWS = {};      // chaque fichier de vue s'enregistre ici : VIEWS.today = () => html
 const ACTIONS = {};    // data-act="nom" → ACTIONS.nom(el, event)
 
@@ -190,11 +191,28 @@ async function boot() {
   }
   if (state.timer) { Timer.run = state.timer; }
   render(); checkDue();
+  if (sessionStorage.getItem('majDone') === APP_VERSION) { sessionStorage.removeItem('majDone'); setTimeout(() => toast('Appli mise à jour ✨ Tes données sont intactes.'), 700); }
   if (!state.settings.welcomed) setTimeout(welcome, 300);
   else if (back) setTimeout(() => toast(`${plural(back, 'tâche')} ${back > 1 ? 'reviennent' : 'revient'} tranquillement dans tes objectifs.`), 800);
   setInterval(() => { checkDue(); if ($('#sheetWrap').classList.contains('hidden') && !document.activeElement?.matches('input,textarea,select')) render(); }, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDue(); if ($('#sheetWrap').classList.contains('hidden')) render(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(); checkDue(); if ($('#sheetWrap').classList.contains('hidden')) render(); } });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
   navigator.storage?.persist?.();
+  checkUpdate();
+}
+/* Mises à jour automatiques : à chaque ouverture ou retour dans l'appli, on regarde s'il y a une nouvelle version.
+   Si oui, l'appli se recharge toute seule. Tes données ne bougent pas (elles sont sur ton appareil). */
+async function checkUpdate() {
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = (await r.text()).trim(); if (!/^\d+$/.test(v) || v === APP_VERSION) { sessionStorage.removeItem('majTry'); return; }
+    const tries = +(sessionStorage.getItem('majTry') || 0); if (tries >= 2) return;   // jamais de boucle
+    const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update().catch(() => { });
+    const busy = !$('#sheetWrap').classList.contains('hidden') || document.activeElement?.matches('input,textarea,select');
+    if (busy) return;
+    sessionStorage.setItem('majTry', tries + 1); save();
+    sessionStorage.setItem('majDone', v);
+    location.reload();
+  } catch { }
 }
 document.addEventListener('DOMContentLoaded', boot);

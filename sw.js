@@ -1,4 +1,4 @@
-const CACHE = 'ma-journee-v10';
+const CACHE = 'ma-journee-v11';
 const FILES = [
   './',
   'index.html',
