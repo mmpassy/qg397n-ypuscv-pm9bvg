@@ -30,6 +30,8 @@ function metricValue(key, scope = 'month') {
 
 VIEWS.goals = () => {
   if (state.ui.sub?.startsWith('goal:')) return goalPage(state.ui.sub.slice(5));
+  if (state.ui.sub?.startsWith('hist:')) return historyPage(state.ui.sub.slice(5));
+  if (state.ui.sub === 'recap') return recapPage();
   let h = UI.pageHead('Objectifs', 'Tes 5 piliers, cette semaine');
   h += `<section class="card"><div class="stack">${PILLARS.map(p => { const s = weekPillarPct(p.id);
     return `<div><div class="row between small"><span>${p.emoji} ${p.name}</span><span class="num muted">${s.done}/7 j</span></div>${UI.gauge(s.pct, p.color)}</div>`; }).join('')}</div></section>`;
@@ -42,7 +44,7 @@ VIEWS.goals = () => {
   h += UI.fold({ id: 'pillar-pm', open: false, title: '🏠 Perso & maison', body: perso.map(g => `<button class="menu-row" data-act="sub" data-id="goal:${g.id}"><span class="ico">${g.emoji}</span><span class="what">${esc(g.name)}<div class="small muted">${goalStats(g.id).open} à faire</div></span></button>`).join('') });
   h += UI.fold({ id: 'metrics', open: foldOpen('metrics', false), title: 'Indicateurs du mois', body: `<div class="stack">${METRICS.map(([k, l, e]) => { const v = metricValue(k);
     return `<div class="item"><span class="ico">${e}</span><div class="what"><b>${l}</b></div><span class="kpi" style="font-size:22px">${v ?? '–'}</span>${UI.btn('+', 'metricAdd', 'secondary', `data-id="${k}" style="min-height:44px; width:44px; padding:0"`)}</div>`; }).join('')}</div>` });
-  h += UI.btn('Nouvel objectif', 'goalSheet', 'secondary', 'style="width:100%"');
+  h += `<div class="stack">${UI.btn('📚 Mon récap : tout ce que j\'ai fait', 'sub', 'primary', 'data-id="recap" style="width:100%"')}${UI.btn('Nouvel objectif', 'goalSheet', 'secondary', 'style="width:100%"')}</div>`;
   return h;
 };
 
@@ -52,6 +54,7 @@ function goalPage(gid) {
   h += UI.pageHead(`${g.emoji} ${esc(g.name)}`, `${p.name}${g.target ? ` · rythme ${g.target}/semaine` : ''}`, `<button class="icon-btn" data-act="goalSheet" data-id="${gid}" aria-label="Modifier">✎</button>`);
   if (g.target) h += UI.card({ body: `<div class="small muted" style="margin-bottom:8px">Cette semaine : ${s.week}/${g.target}</div>${UI.gauge(s.week / g.target * 100, p.color, Math.min(100, Math.round(s.week / g.target * 100)) + ' %')}<p class="small" style="margin:8px 0 0">${s.week >= g.target ? 'Rythme atteint. Solide.' : s.week ? 'Ça avance. Une action de plus aujourd\'hui ?' : 'Une seule petite action suffit pour lancer la semaine.'}</p>` });
   h += journalCard(gid);
+  { const nh = historyEntries(gid).length; h += `<button class="btn btn-secondary" data-act="sub" data-id="hist:${gid}" style="width:100%; margin-bottom:16px">📚 Tout l'historique${nh ? ' · ' + nh : ''}</button>`; }
   const open = state.tasks.filter(t => t.goal === gid && !t.done), done = state.tasks.filter(t => t.goal === gid && t.done).slice(-8).reverse();
   h += UI.card({ title: 'À faire', body: (open.length ? open.map(t => taskRow(t)).join('') : UI.empty('Rien ici. Ajoute un premier petit pas.')) + `<div style="margin-top:8px">${UI.btn('Ajouter', 'taskNewGoal', 'primary', `data-id="${gid}" style="width:100%"`)}</div>` });
   if (SUGGEST[gid]) h += UI.fold({ id: `sugg-${gid}`, open: !open.length, title: 'Idées de petits pas', body: `<div class="opts">${SUGGEST[gid].map(x => `<button class="chip" data-act="suggestAdd" data-id="${gid}" data-t="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>` });
