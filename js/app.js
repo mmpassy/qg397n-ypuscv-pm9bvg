@@ -5,11 +5,12 @@
 const TABS = [
   { id: 'today', label: 'Aujourd\'hui', ico: '☀︎' },
   { id: 'planning', label: 'Planning', ico: '◷' },
+  { id: 'todo', label: 'To-do', ico: '☑︎' },
   { id: 'goals', label: 'Objectifs', ico: '◎' },
   { id: 'content', label: 'Contenu', ico: '▶︎' },
   { id: 'more', label: 'Plus', ico: '⋯' },
 ];
-const APP_VERSION = '17';  // à augmenter à chaque mise à jour, comme version.txt
+const APP_VERSION = '18';  // à augmenter à chaque mise à jour, comme version.txt
 const VIEWS = {};      // chaque fichier de vue s'enregistre ici : VIEWS.today = () => html
 const ACTIONS = {};    // data-act="nom" → ACTIONS.nom(el, event)
 
@@ -30,7 +31,7 @@ function render() {
 
 /* ---------- Historique : retour arrière (bouton, geste, touche Retour du navigateur) ----------
    Chaque « page » (onglet + sous-page + segment + jour affiché) devient une entrée d'historique. */
-const NAV_KEYS = ['tab', 'sub', 'planSeg', 'contentSeg'];
+const NAV_KEYS = ['tab', 'sub', 'planSeg', 'contentSeg', 'gtab'];
 let navDepth = 0, navRestoring = false, navCurrent = null;
 const navSnap = () => Object.fromEntries(NAV_KEYS.map(k => [k, state.ui[k] ?? null]));
 const navKey = o => JSON.stringify(NAV_KEYS.map(k => o[k] ?? null));

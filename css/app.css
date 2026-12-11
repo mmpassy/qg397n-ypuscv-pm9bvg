@@ -264,3 +264,13 @@ body, .serif, .card-title, .page-head h1 { font-variant-numeric: lining-nums; }
 .sheet-x { position: absolute; right: 12px; top: 8px; width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); color: var(--muted); font-size: 16px; display: grid; place-items: center; }
 .hist-item .what > span, .hist-item .what > a { display: block; margin-top: 2px; }
 .hist-item .num { line-height: 1.25; }
+
+/* Calendrier (onglet To-do) */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-h { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0; }
+.cal-d { min-height: 46px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 15px; color: var(--ink); background: transparent; }
+.cal-d.today { background: var(--gold-soft); }
+.cal-d.sel { background: var(--gold); color: var(--gold-ink); }
+.cal-dots { display: flex; gap: 2px; height: 5px; }
+.cal-dots i, .dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+.nav-item { font-size: 10.5px; min-width: 0; }

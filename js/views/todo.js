@@ -98,25 +98,28 @@ function gtodoPage() {
 }
 FORMS.gtodo = (f, v) => {
   const t = { id: uid(), title: v, goal: GEN, date: null, due: null, time: null, est: estFor(GEN), steps: [], done: false, created: today(), postponed: 0, edits: 0 };
-  applyWhen(t, GTAB_WHEN[state.ui.gtab || 'jour']); state.tasks.push(t);
+  const tab = state.ui.gtab || 'jour', gd = state.ui.gdate || today();
+  if (tab === 'jour' || tab === 'cal') applyWhen(t, 'date', gd); else if (tab === 'semaine') { t.due = { k: 'week', v: weekStart(gd) }; } else applyWhen(t, 'later');
+  state.tasks.push(t);
   const sg = suggestGoal(v); toast(sg ? `Ajouté. Ça ressemble à « ${goal(sg).name} » : tu peux le ranger.` : 'Ajouté.');
 };
 
 /* Carte sur l'écran Aujourd'hui */
 function gtodayCard() {
-  const list = genOpen().filter(t => bucketOf(t) === 'jour'); if (!list.length) return '';
-  return UI.card({ kicker: 'To-do générale', title: `Aujourd'hui · ${list.length}`, body: list.slice(0, 5).map(t => `<div class="item">${UI.check(false, 'taskToggle', t.id, 'var(--gold)')}<div class="what" data-act="gEdit" data-id="${t.id}" role="button"><b>${esc(t.title)}</b></div></div>`).join('') + `<div style="margin-top:8px"><button class="btn btn-quiet" data-act="gOpen">Tout voir ›</button></div>` });
+  const open = genOpen(), list = open.filter(t => bucketOf(t) === 'jour'), late = open.filter(t => t.date && t.date < today());
+  if (!list.length && !late.length) return '';
+  return UI.card({ kicker: 'To-do', title: list.length ? `Aujourd'hui · ${list.length}` : 'Rien de prévu aujourd\'hui', body: list.slice(0, 5).map(t => `<div class="item">${UI.check(false, 'taskToggle', t.id, 'var(--gold)')}<div class="what" data-act="gEdit" data-id="${t.id}" role="button"><b>${esc(t.title)}</b></div></div>`).join('') + (late.length ? `<p class="small muted" style="margin:8px 0 0">${late.length} tâche${late.length > 1 ? 's' : ''} à replacer quand tu veux.</p>` : '') + `<div style="margin-top:8px"><button class="btn btn-quiet" data-act="gOpen">Ouvrir ma to-do ›</button></div>` });
 }
 function gtodoEntryCard() {
   const o = genOpen(), j = o.filter(t => bucketOf(t) === 'jour').length;
-  return `<button class="card menu-row" data-act="gOpen" style="width:100%; text-align:left"><span class="ico">📥</span><span class="what"><b style="font-weight:600">To-do générale</b><div class="small muted">${o.length ? `${o.length} à faire${j ? ` · ${j} aujourd'hui` : ''}` : 'Vide ta tête ici, je range après'}</div></span></button>`;
+  return `<button class="card menu-row" data-act="gOpen" style="width:100%; text-align:left"><span class="ico">📥</span><span class="what"><b style="font-weight:600">To-do</b><div class="small muted">${o.length ? `${o.length} à faire${j ? ` · ${j} aujourd'hui` : ''}` : 'Vide ta tête ici, je range après'}</div></span></button>`;
 }
 
 /* ---------- Fiches ---------- */
 const goalOptions = cur => `${PILLARS.map(p => `<optgroup label="${p.name}">${state.goals.filter(g => g.pillar === p.id).map(g => `<option value="${g.id}" ${g.id === cur ? 'selected' : ''}>${g.emoji} ${esc(g.name)}</option>`).join('')}</optgroup>`).join('')}<optgroup label="Perso">${state.goals.filter(g => !g.pillar && g.id !== GEN).map(g => `<option value="${g.id}" ${g.id === cur ? 'selected' : ''}>${g.emoji} ${esc(g.name)}</option>`).join('')}</optgroup>`;
-function gSheet(t) {
-  const isNew = !t; t = t || { title: '', goal: GEN, est: estFor(GEN), date: null, due: null };
-  const w = isNew ? GTAB_WHEN[state.ui.gtab || 'jour'] : whenOf(t);
+function gSheet(t, preset = {}) {
+  const isNew = !t; t = t || { title: '', goal: GEN, est: estFor(GEN), date: preset.date || null, due: null };
+  const w = isNew ? (preset.date ? 'date' : GTAB_WHEN[state.ui.gtab || 'jour'] || 'later') : whenOf(t);
   const opts = [['today', 'Aujourd\'hui'], ['tomorrow', 'Demain'], ['week', 'Cette semaine'], ['nextweek', 'Semaine prochaine'], ['month', 'Ce mois-ci'], ['nextmonth', 'Mois prochain'], ['later', 'Plus tard'], ['date', 'Un jour précis…']];
   openSheet(`<form><h2>${isNew ? 'Nouvelle tâche' : 'Modifier'}</h2>
     <label class="field"><span>Quoi ?</span><input name="title" required value="${esc(t.title)}"></label>
@@ -150,7 +153,7 @@ function gAutoSheet() {
 }
 
 Object.assign(ACTIONS, {
-  gOpen() { state.ui.tab = 'goals'; state.ui.sub = 'todo'; save(); render(); scrollTo(0, 0); },
+  gOpen() { state.ui.tab = 'todo'; state.ui.sub = null; state.ui.gtab = 'jour'; state.ui.gdate = today(); save(); render(); scrollTo(0, 0); },
   gTab(el) { state.ui.gtab = el.dataset.id; save(); render(); },
   gEdit(el) { const t = state.tasks.find(x => x.id === el.dataset.id); if (t) t.goal === GEN ? gSheet(t) : taskSheet(t); },
   gPick(el) { const t = state.tasks.find(x => x.id === el.dataset.id); if (t) gPickSheet(t); },

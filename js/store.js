@@ -138,10 +138,10 @@ function load() {
   state = upgrade(raw);
   if (!state.migEst) { state.migEst = 1; for (const t of state.tasks) if (!t.done && !t.estUser) t.est = Math.max(t.est || 0, estFor(t.goal)); }
   snapshot('auto');
-  state.ui.planningDate = today();
+  state.ui.planningDate = today(); state.ui.gdate = today();
   // les tâches non faites des jours passés reviennent doucement dans les objectifs (jamais « en retard »)
   let back = 0;
-  for (const t of state.tasks) if (t.date && t.date < today() && !t.done) { t.date = null; t.time = null; t.postponed = (t.postponed || 0) + 1; back++; }
+  for (const t of state.tasks) if (t.date && t.date < today() && !t.done && t.goal !== 'general') { t.date = null; t.time = null; t.postponed = (t.postponed || 0) + 1; back++; }
   for (const t of state.tasks) if (t.goal === 'general' && !t.done && t.due) { const ws = weekStart(today()), ym = today().slice(0, 7); if ((t.due.k === 'week' && t.due.v < ws) || (t.due.k === 'month' && t.due.v < ym)) t.due = null; }
   save();
   return back;
