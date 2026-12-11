@@ -194,6 +194,7 @@ function applyProfile(cfg) {
   if (cfg.wake) st.wake = { ...st.wake, ...cfg.wake };
   if (cfg.bed) st.bed = cfg.bed;
   if (cfg.work) st.work = { ...st.work, ...cfg.work };
+  if (cfg.b) state.budget = { goal: 10000, year: 2027, saved: [], ...(state.budget || {}), ...cfg.b };
   if (cfg.templates) state.templates = cfg.templates;
   for (const [title, date, time, goalId] of cfg.r || []) if (!state.reminders.some(r => r.title === title))
     state.reminders.push({ id: uid(), title, date, time, repeat: 'none', goal: goalId || 'perso', active: true });

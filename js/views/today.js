@@ -157,6 +157,7 @@ VIEWS.today = () => {
   if (st.showNeuro) { const [n, src] = rotate(NEURO, ds, 7); cards.push(`<div><div class="card-kicker">🧠 Neurosciences</div><p>${esc(n)}</p><p class="small muted">${esc(src)}</p></div>`); }
   cards.push(`<div><div class="card-kicker">🌱 Développement personnel</div><p class="quote">${esc(rotate(DEVPERSO, ds, 5))}</p></div>`);
   h += UI.fold({ id: 'inspiration', open: foldOpen('inspiration', false), title: 'Inspiration du jour', body: `<div class="carousel">${cards.join('')}</div>` });
+  if (typeof strategyTeaser === 'function') h += strategyTeaser();
   if (typeof cultureCard === 'function') h += cultureCard(ds);
   return h;
 };
