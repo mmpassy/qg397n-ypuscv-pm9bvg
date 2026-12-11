@@ -138,7 +138,7 @@ function strategyAnalysis() {
     const first = rows[0].free, last = rows[11].free;
     steps.push(`Mets en place un virement automatique le jour de la paie : ${eur(Math.max(10, Math.floor(Math.max(first, 0) * 0.5 / 10) * 10))} dès janvier (la moitié de ce qui te reste), puis ${eur(Math.max(10, Math.floor(Math.max(last, 0) * 0.8 / 10) * 10))} une fois le crédit fini. L'argent qu'on ne voit pas n'est pas dépensé.`);
     if (gap > 0) {
-      const net = num(b.ebookNet);
+      const net = num(b.ebookNet || b.eb?.net);
       steps.push(net > 0 ? `Il te faut ${eur(gap / 12)} de revenu annexe par mois : environ ${Math.ceil(gap / 12 / net)} vente${Math.ceil(gap / 12 / net) > 1 ? 's' : ''} de ton ebook par mois. Compte à rebours : combien de personnes voient ton offre chaque semaine ?` : `Il te faut ${eur(gap / 12)} de revenu annexe par mois. Renseigne ce que tu touches par vente d'ebook dans « Mes chiffres » : je te dirai combien de ventes par mois il te faut.`);
     }
     if (creditPlan().length) steps.push(`Crédit : ne le rembourse plus vite que si le TAEG est élevé. Sinon, bâtis d'abord un coussin de ${eur(num(b.rent) * 3 + 600)} (environ 3 mois de loyer et d'imprévus), puis attaque-le.`);
@@ -165,7 +165,7 @@ function strategyPage() {
   h += `<section class="card"><div class="card-kicker">2 · Stratégie à fort levier</div><ol style="margin:8px 0 0; padding-left:20px">${a.steps.map(s => `<li style="margin:8px 0">${esc(s)}</li>`).join('')}</ol></section>`;
   h += `<section class="card"><div class="card-kicker">3 · Angles morts</div>${a.blind.map(t => `<p style="margin:8px 0">${esc(t)}</p>`).join('')}</section>`;
   h += `<section class="card quiet"><div class="card-kicker">📐 Modèle mental du jour · ${esc(m[0])}</div><p class="quote" style="margin:6px 0 0">${esc(m[1])}</p></section>`;
-  h += `<div class="row" style="gap:8px">${UI.btn('💶 Mon budget', 'sub', 'secondary', 'data-id="budget" style="flex:1"')}${UI.btn('📐 Frameworks', 'sub', 'secondary', 'data-id="frameworks" style="flex:1"')}</div>`;
+  h += `<div class="row" style="gap:8px; margin-bottom:8px">${UI.btn('📘 Mon ebook : revenus', 'sub', 'primary', 'data-id="ebook" style="flex:1"')}</div><div class="row" style="gap:8px">${UI.btn('💶 Mon budget', 'sub', 'secondary', 'data-id="budget" style="flex:1"')}${UI.btn('📐 Frameworks', 'sub', 'secondary', 'data-id="frameworks" style="flex:1"')}</div>`;
   return h;
 }
 function strategyTeaser() {
@@ -182,3 +182,82 @@ Object.assign(ACTIONS, {
   bdDel(el) { BUD().saved = (BUD().saved || []).filter(x => x.id !== el.dataset.id); save(); render(); },
   goStrat() { state.ui.tab = 'more'; state.ui.sub = 'strat'; save(); render(); scrollTo(0, 0); },
 });
+
+/* =========================================================
+   Ebook : revenu complémentaire (objectif, entonnoir, plan 90 jours)
+   ========================================================= */
+const EB = () => { const b = BUD(); b.eb = b.eb || { price: 0, net: 0, ctr: 1, conv: 3, target: 0, log: [], plan: {} }; return b.eb; };
+const EB_PLAN = [
+  ['Semaines 1-2 · L\'offre', [
+    ['offer', 'Écris en une phrase : pour qui, quel résultat, en combien de temps.'],
+    ['page', 'Une page de vente simple : problème, promesse, contenu, preuve, prix, bouton. Rien de plus.'],
+    ['pay', 'Teste le paiement toi-même de bout en bout. Une vente perdue par un bug coûte cher.'],
+    ['proof', 'Récolte 3 avis ou retours de lectrices test. La preuve vend plus que ton texte.']]],
+  ['Semaines 3-6 · La visibilité', [
+    ['cta', 'Chaque vidéo se termine par un seul appel : le lien de l\'ebook. Un seul.'],
+    ['rhythm', 'Publie à un rythme tenable (par ex. 4 par semaine) pendant 4 semaines, sans manquer.'],
+    ['hooks', 'Garde les 3 accroches qui performent. Refais-les sous 3 formes différentes.'],
+    ['dm', 'Réponds à chaque commentaire et message dans les 24 h : c\'est là que se font les ventes.']]],
+  ['Semaines 7-12 · Le levier', [
+    ['read', 'Lis tes chiffres chaque dimanche : vues, clics, ventes. Corrige un seul goulot.'],
+    ['promo', 'Lance une offre limitée (bonus ou prix de lancement) avec une date de fin claire.'],
+    ['partner', 'Propose un échange ou un partage à 3 comptes proches de ta cible.'],
+    ['upsell', 'Prépare la suite : un format plus complet pour celles qui ont déjà acheté.']]]
+];
+function ebookStats(eb) {
+  const month = mkey(today()), rows = eb.log || [], m = rows.filter(r => mkey(r.d) === month);
+  const sum = (a, k) => a.reduce((s, r) => s + num(r[k]), 0);
+  const all = { v: sum(rows, 'views'), c: sum(rows, 'clicks'), s: sum(rows, 'sales') };
+  return { month: { v: sum(m, 'views'), c: sum(m, 'clicks'), s: sum(m, 'sales') }, all };
+}
+function ebookTarget() {
+  const b = BUD(), eb = EB(); if (num(eb.target)) return num(eb.target);
+  if (!bReady() || !num(eb.net)) return 0;
+  const gap = (num(b.goal) || 10000) - yearFree(); return gap > 0 ? Math.ceil(gap / 12 / num(eb.net)) : 0;
+}
+function ebookDiagnosis(eb, st) {
+  const a = st.all; if (a.v < 500) return 'Pas assez de données : vise d\'abord 500 vues cumulées avec le lien dans chaque vidéo. Tant que personne ne voit l\'offre, rien d\'autre ne compte.';
+  const ctr = a.c / a.v * 100, conv = a.c ? a.s / a.c * 100 : 0;
+  if (ctr < num(eb.ctr || 1)) return `Goulot : l'appel à l'action. Seulement ${ctr.toFixed(1).replace('.', ',')} % de ceux qui voient cliquent (objectif ${num(eb.ctr || 1)} %). Change la fin de tes vidéos et place le lien partout.`;
+  if (a.c >= 20 && conv < num(eb.conv || 3)) return `Goulot : la page de vente. ${conv.toFixed(1).replace('.', ',')} % des clics achètent (objectif ${num(eb.conv || 3)} %). Retravaille la promesse, la preuve et le prix, pas les vidéos.`;
+  return 'Entonnoir sain. Le levier maintenant : plus de personnes qui voient l\'offre. Publie plus, partage plus.';
+}
+function ebookPage() {
+  const eb = EB(), st = ebookStats(eb), t = ebookTarget(), net = num(eb.net); let h = UI.pageHead('Ebook : revenus', 'Ton revenu complémentaire, mesuré.');
+  h += `<div class="row" style="gap:8px; margin-bottom:16px">${UI.btn('✎ Prix et objectifs', 'ebEdit', 'secondary', 'style="flex:1"')}${UI.btn('+ Mes chiffres', 'ebLog', 'primary', 'style="flex:1"')}</div>`;
+  if (!net) return h + UI.card({ body: UI.empty('Commence par « Prix et objectifs » : ton prix et ce que tu touches par vente. Je calcule ensuite combien de ventes il te faut.') });
+  const rev = st.month.s * net;
+  h += `<section class="card"><div class="card-kicker">Ce mois-ci</div><h2 class="card-title" style="margin:0">${st.month.s}${t ? ' / ' + t : ''} vente${st.month.s > 1 ? 's' : ''}</h2>
+    ${t ? UI.gauge(st.month.s / t * 100, 'var(--gold)', eur(rev)) : `<p class="muted">${eur(rev)} gagnés</p>`}
+    <p class="small muted" style="margin:8px 0 0">${t ? `Objectif : ${t} ventes par mois, soit ${eur(t * net)}. C'est ce qui comble ton épargne 2027.` : 'Ton objectif d\'épargne est déjà couvert par ton salaire.'}</p></section>`;
+  if (t) {
+    const ctr = num(eb.ctr) || 1, conv = num(eb.conv) || 3, clicks = Math.ceil(t / (conv / 100)), views = Math.ceil(clicks / (ctr / 100));
+    h += `<section class="card"><div class="card-kicker">À l'envers : ce qu'il faut pour ${t} ventes</div>
+      <div class="row between"><span>Personnes qui voient l'offre</span><b class="num">${views.toLocaleString('fr-FR')}</b></div>
+      <div class="row between"><span>Clics vers la page</span><b class="num">${clicks.toLocaleString('fr-FR')}</b></div>
+      <div class="row between"><span>Ventes</span><b class="num">${t}</b></div>
+      <p class="small muted" style="margin:8px 0 0">Hypothèses : ${ctr} % cliquent, ${conv} % de ceux qui cliquent achètent. Soit environ ${Math.ceil(views / 4.3).toLocaleString('fr-FR')} vues par semaine. Tes vrais taux remplaceront ces hypothèses.</p></section>`;
+  }
+  h += `<section class="card"><div class="card-kicker">Mon entonnoir (total)</div>
+    <div class="row between"><span class="muted">Vues</span><span class="num">${st.all.v.toLocaleString('fr-FR')}</span></div>
+    <div class="row between"><span class="muted">Clics</span><span class="num">${st.all.c.toLocaleString('fr-FR')}${st.all.v ? ' · ' + (st.all.c / st.all.v * 100).toFixed(1).replace('.', ',') + ' %' : ''}</span></div>
+    <div class="row between"><span class="muted">Ventes</span><span class="num">${st.all.s}${st.all.c ? ' · ' + (st.all.s / st.all.c * 100).toFixed(1).replace('.', ',') + ' %' : ''}</span></div>
+    <hr style="border:0; border-top:1px solid var(--line); margin:10px 0"><p style="margin:0"><b>Diagnostic</b> : ${esc(ebookDiagnosis(eb, st))}</p></section>`;
+  h += EB_PLAN.map(([title, items]) => { const done = items.filter(([id]) => eb.plan[id]).length;
+    return `<details class="card fold" ${done < items.length && !h.includes('data-open') ? '' : ''}><summary><div><div class="card-kicker">Plan 90 jours · ${done}/${items.length}</div><h2 class="card-title">${title}</h2></div></summary>${items.map(([id, tx]) => `<div class="item"><button class="check ${eb.plan[id] ? 'on' : ''}" data-act="ebPlan" data-id="${id}" aria-label="Fait">${eb.plan[id] ? '✓' : ''}</button><div class="what"><span>${esc(tx)}</span></div></div>`).join('')}</details>`; }).join('');
+  const rows = [...(eb.log || [])].reverse().slice(0, 6);
+  if (rows.length) h += `<section class="card"><div class="card-kicker">Mes relevés</div>${rows.map(r => `<div class="row between small"><span class="muted">${fmtShort(r.d)}</span><span class="num">${num(r.views)} vues · ${num(r.clicks)} clics · ${num(r.sales)} ventes <button class="icon-btn" style="width:32px;height:32px" data-act="ebDel" data-id="${r.id}" aria-label="Supprimer">✕</button></span></div>`).join('')}</section>`;
+  return h;
+}
+const nf = (n, l, v, s = '0.01') => `<label class="field"><span>${l}</span><input type="number" step="${s}" inputmode="decimal" name="${n}" value="${v || ''}"></label>`;
+Object.assign(ACTIONS, {
+  ebEdit() { const e = EB(); openSheet(`<form><h2>Prix et objectifs</h2>${nf('price', 'Prix de l\'ebook (€)', e.price)}${nf('net', 'Ce que tu touches par vente (€)', e.net)}${nf('target', 'Ventes visées par mois (vide = calculé pour ton objectif d\'épargne)', e.target, '1')}<div class="grid2">${nf('ctr', 'Clics pour 100 vues (hypothèse)', e.ctr || 1)}${nf('conv', 'Achats pour 100 clics (hypothèse)', e.conv || 3)}</div>${sheetActions('')}</form>`, fd => {
+    Object.assign(e, { price: num(fd.get('price')), net: num(fd.get('net')), target: num(fd.get('target')), ctr: num(fd.get('ctr')) || 1, conv: num(fd.get('conv')) || 3 });
+    if (e.net) BUD().ebookNet = e.net; save(); render(); toast('Enregistré ✨'); }); },
+  ebLog() { openSheet(`<form><h2>Mes chiffres</h2><p class="muted small">Depuis le dernier relevé.</p>${nf('views', 'Vues', '', '1')}${nf('clicks', 'Clics vers la page de vente', '', '1')}${nf('sales', 'Ventes', '', '1')}${sheetActions('', 'Noter')}</form>`, fd => {
+    const r = { id: uid(), d: today(), views: num(fd.get('views')), clicks: num(fd.get('clicks')), sales: num(fd.get('sales')) };
+    if (r.views || r.clicks || r.sales) { EB().log.push(r); save(); render(); toast(r.sales ? 'Une vente, bravo ! 🎉' : 'Noté. Ce qui est mesuré progresse.'); } }); },
+  ebDel(el) { EB().log = EB().log.filter(r => r.id !== el.dataset.id); save(); render(); },
+  ebPlan(el) { const p = EB().plan; p[el.dataset.id] = !p[el.dataset.id]; save(); render(); },
+});
+MORE.splice(2, 0, ['ebook', '📘', 'Ebook : revenus']); MORE_VIEWS.ebook = ebookPage;
