@@ -80,7 +80,7 @@ function defaults() {
     settings: {
       wake: { wk: '06:30', we: '07:00' }, bed: '23:00',
       work: { on: true, label: 'Travail', days: [1, 2, 3, 4, 5], start: '09:00', end: '18:00', lunchStart: '12:15', lunchEnd: '13:15' },
-      theme: 'auto', showBible: true, showNeuro: true, notif: false, taskRemind: true, backupReminder: true, welcomed: false,
+      theme: 'auto', showBible: true, showNeuro: true, showCulture: true, liveNews: false, notif: false, taskRemind: true, backupReminder: true, welcomed: false,
     },
     goals: DEFAULT_GOALS.map(g => ({ ...g })),
     tasks: [

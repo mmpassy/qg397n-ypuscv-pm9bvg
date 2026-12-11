@@ -274,3 +274,4 @@ body, .serif, .card-title, .page-head h1 { font-variant-numeric: lining-nums; }
 .cal-dots { display: flex; gap: 2px; height: 5px; }
 .cal-dots i, .dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
 .nav-item { font-size: 10.5px; min-width: 0; }
+a.chip { text-decoration: none; color: var(--ink); }

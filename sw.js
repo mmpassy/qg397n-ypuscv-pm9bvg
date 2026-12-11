@@ -1,4 +1,4 @@
-const CACHE = 'ma-journee-v18';
+const CACHE = 'ma-journee-v19';
 const FILES = [
   './',
   'index.html',
@@ -26,6 +26,7 @@ const FILES = [
   'js/views/history.js',
   'js/views/todo.js',
   'js/views/agenda.js',
+  'js/views/culture.js',
   'js/views/daynote.js',
   'icons/icon-180.png',
   'icons/icon-192.png',
@@ -39,7 +40,7 @@ self.addEventListener('activate', e => {
 });
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(fetch(e.request).then(r => {
     const copy = r.clone();
     caches.open(CACHE).then(c => c.put(e.request, copy));
