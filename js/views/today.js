@@ -249,11 +249,30 @@ function prioSheet(pid) {
     <div class="stack" style="margin-top:16px">
       ${UI.btn(pr.done ? 'Annuler ✓' : 'Fait ✓', 'prioDoneSheet', 'primary', `data-id="${pid}" style="width:100%"`)}
       ${UI.btn(`Je lance ${fmtDur(prioMinutes(pid))}`, 'prioLaunch', 'secondary', `data-id="${pid}" style="width:100%"`)}
+      ${UI.btn('✍️ Écrire ma propre priorité', 'prioWrite', 'secondary', `data-id="${pid}" style="width:100%"`)}
       ${UI.btn('Échanger l\'objectif', 'prioSwap', 'quiet', `data-id="${pid}" style="width:100%"`)}
     </div>
     ${noteBox('prio', pid, pr)}`);
 }
+/* Écrire sa propre priorité (ex. « écrire dans mon carnet ») */
+function prioWriteSheet(pid) {
+  const d = day(today()), pr = d.prio[pid], p = pillar(pid), gs = state.goals.filter(g => g.pillar === pid && g.id !== 'general');
+  const sug = [...new Set([...(SUGGEST[pr.goal] || []), ...gs.flatMap(g => SUGGEST[g.id] || [])])].slice(0, 6);
+  openSheet(`<form><div class="card-kicker">${p.emoji} ${p.name}</div><h2>Ma priorité du jour</h2>
+    <label class="field"><span>Qu'est-ce que tu fais ?</span><input name="title" value="${pr.custom ? esc(pr.title) : ''}" placeholder="Ex. écrire dans mon carnet" autocomplete="off" autofocus></label>
+    ${sug.length ? `<div class="small muted" style="margin-bottom:6px">Ou une idée :</div><div class="opts" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px">${sug.map(x => `<button type="button" class="chip" data-act="prioFill" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
+    <label class="field"><span>Rangée dans</span><select name="goal">${gs.map(g => `<option value="${g.id}" ${g.id === pr.goal ? 'selected' : ''}>${g.emoji} ${esc(g.name)}</option>`).join('')}</select></label>
+    ${sheetActions('', 'Enregistrer')}</form>`, fd => {
+    const title = (fd.get('title') || '').trim(); if (!title) return;
+    const gid = fd.get('goal') || pr.goal;
+    d.prio[pid] = { goal: gid, title, taskId: null, done: false, custom: true, why: pr.why, note: pr.note };
+    const b = d.blocks.find(x => x.slot && x.p === pid); if (b) b.done = false;
+    save(); render(); toast('Priorité écrite ✍️');
+  });
+}
 Object.assign(ACTIONS, {
+  prioWrite(el) { prioWriteSheet(el.dataset.id); },
+  prioFill(el) { const i = el.closest('form').querySelector('[name=title]'); i.value = el.dataset.t; i.focus(); },
   prioDoneSheet(el) { const pid = el.dataset.id; setPriorityDone(today(), pid, !day(today()).prio[pid].done); closeSheet(); celebrate(); render(); },
   prioLaunch(el) { const pr = day(today()).prio[el.dataset.id];
     let id = pr.taskId; if (!id) { const t = { id: uid(), title: pr.title, goal: pr.goal, date: today(), est: estFor(pr.goal), steps: [], done: false, created: today() }; state.tasks.push(t); pr.taskId = t.id; id = t.id; }
